@@ -1,6 +1,6 @@
 # Social posting service
 
-Posts to LinkedIn (1 a day), X (3 a day) and Instagram (3 a day) for Adastra, **only after you approve each post**.
+Posts to LinkedIn (1 a day), X (1 a day, to stay within the free X API plan) and Instagram (3 a day) for Adastra, **only after you approve each post**.
 It runs on server 1 as one more container next to the website, with an admin page at
 **https://www.techadastra.com/social/**.
 
@@ -54,7 +54,7 @@ After editing `.env`, run `docker compose up -d` and press **Check connection** 
    X_ACCESS_TOKEN=...
    X_ACCESS_SECRET=...
    ```
-Check the current X API pricing first: 3 posts a day is about 90 a month, which may need a paid plan.
+X is set to 1 post a day (about 30 a month) to stay within the free plan. To post more, raise `perDay` and add times for `x` in `settings.json`.
 
 ### LinkedIn (company page)
 1. At https://www.linkedin.com/developers/apps, create a **new app just for this** and link it to the **Adastra Tech and Consultancy** page.

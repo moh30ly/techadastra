@@ -51,14 +51,18 @@ export async function importQueue() {
   let files = [];
   try { files = fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort(); } catch { return { added: 0, updated: 0 }; }
   const settings = loadSettings();
-  let added = 0, updated = 0;
+  let added = 0, updated = 0, removed = 0;
+  const seen = new Set();
+  let readAll = true;
   for (const f of files) {
     let data;
     try { data = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) {
       await db.log('error', `queue/${f} is not valid JSON: ${e.message}`);
+      readAll = false;
       continue;
     }
     for (const p of data.posts || []) {
+      seen.add(p.id);
       const errs = validate(p);
       if (errs.length) { await db.log('warn', `queue/${f}: skipped: ${errs.join('; ')}`, p.id); continue; }
       const fileStatus = ['approved', 'rejected'].includes(p.status) ? p.status : 'draft';
@@ -79,6 +83,13 @@ export async function importQueue() {
       }
     }
   }
-  if (added || updated) await db.log('info', `queue import: ${added} added, ${updated} updated`);
-  return { added, updated };
+  // A post taken out of its file is removed too, as long as it is still waiting for review.
+  if (readAll) {
+    const stale = await db.q("SELECT id FROM social_posts WHERE source = 'file' AND status IN ('draft','changes')");
+    for (const r of stale) {
+      if (!seen.has(r.id)) { await db.q("DELETE FROM social_posts WHERE id = ? AND status IN ('draft','changes')", [r.id]); removed++; }
+    }
+  }
+  if (added || updated || removed) await db.log('info', `queue import: ${added} added, ${updated} updated, ${removed} removed`);
+  return { added, updated, removed };
 }

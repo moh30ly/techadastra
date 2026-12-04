@@ -3,9 +3,37 @@
   "jitterMinutes": 10,
   "missedAfterMinutes": 180,
   "platforms": {
-    "linkedin":  { "perDay": 1, "weekday": ["09:30"], "weekend": ["11:00"] },
-    "x":         { "perDay": 3, "weekday": ["09:10", "13:20", "18:40"], "weekend": ["10:15", "14:00", "19:00"] },
-    "instagram": { "perDay": 3, "weekday": ["10:00", "14:30", "20:00"], "weekend": ["11:00", "15:00", "20:00"] }
+    "linkedin": {
+      "perDay": 1,
+      "weekday": [
+        "09:30"
+      ],
+      "weekend": [
+        "11:00"
+      ]
+    },
+    "x": {
+      "perDay": 1,
+      "weekday": [
+        "13:20"
+      ],
+      "weekend": [
+        "14:00"
+      ]
+    },
+    "instagram": {
+      "perDay": 3,
+      "weekday": [
+        "10:00",
+        "14:30",
+        "20:00"
+      ],
+      "weekend": [
+        "11:00",
+        "15:00",
+        "20:00"
+      ]
+    }
   },
   "languages": "About two thirds English and one third Turkish. One LinkedIn post a week in German.",
   "drafting": {
