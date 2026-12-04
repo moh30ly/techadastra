@@ -722,7 +722,14 @@ const orgJsonLd = (L) =>
     description: L.meta.defaultDescription,
     email: CFG.contact.email || undefined,
     telephone: CFG.contact.phone || undefined,
-    address: { '@type': 'PostalAddress', addressLocality: 'Beşiktaş', addressRegion: 'İstanbul', addressCountry: 'TR' },
+    address: {
+      '@type': 'PostalAddress',
+      streetAddress: 'Süleyman Seba Cd. No:6 F2 Blok, Akaretler Sıra Evleri, Sinanpaşa Mah.',
+      postalCode: '34353',
+      addressLocality: 'Beşiktaş',
+      addressRegion: 'İstanbul',
+      addressCountry: 'TR',
+    },
     availableLanguage: ['English', 'Turkish', 'German'],
     sameAs: [CFG.social.instagram, CFG.social.x, CFG.social.linkedin].filter(Boolean),
   })}</script>`;

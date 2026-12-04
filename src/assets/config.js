@@ -39,9 +39,9 @@ window.ADASTRA_CONFIG = {
   contact: {
     email: 'info@techadastra.com',
     phone: '+90 582 208 20 69', // empty hides it
-    address: 'Beşiktaş, İstanbul, Türkiye',
+    address: 'Sinanpaşa Mah., Akaretler Sıra Evleri, Süleyman Seba Cd. No:6 F2 Blok, 34353 Beşiktaş/İstanbul',
     // Google Maps "Embed a map" src URL (Share → Embed a map → copy the src).
-    mapEmbedUrl: 'https://www.google.com/maps?q=Be%C5%9Fikta%C5%9F%2C%20%C4%B0stanbul&output=embed',
+    mapEmbedUrl: 'https://www.google.com/maps?q=Akaretler+S%C4%B1ra+Evleri%2C+S%C3%BCleyman+Seba+Cd.+No%3A6%2C+34353+Be%C5%9Fikta%C5%9F%2F%C4%B0stanbul&output=embed',
     hours: {
       en: 'Mon–Fri 09:00–18:00 · Sat 10:00–15:00',
       tr: 'Pzt–Cum 09:00–18:00 · Cmt 10:00–15:00',

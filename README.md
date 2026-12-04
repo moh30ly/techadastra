@@ -252,3 +252,7 @@ instead:
   or upload the contents of `dist/` (after `node build.mjs`) with the aaPanel file manager.
 * Paste `deploy/nginx-aapanel.conf` into Website → techadastra.com → Conf, as the comments
   in that file describe.
+
+## Logo files
+
+Ready-to-use logo files (SVG and PNG, both editions) are in [`brand/`](brand/).
