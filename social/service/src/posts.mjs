@@ -65,24 +65,36 @@ export async function importQueue() {
       seen.add(p.id);
       const errs = validate(p);
       if (errs.length) { await db.log('warn', `queue/${f}: skipped: ${errs.join('; ')}`, p.id); continue; }
-      const fileStatus = ['approved', 'rejected'].includes(p.status) ? p.status : 'draft';
+      // An explicit "status" in the file wins. Otherwise a NEW post is approved straight away when autoApprove
+      // is on (settings.json); posts already in the database keep whatever you set on the admin page.
+      const explicit = ['approved', 'rejected', 'draft'].includes(p.status) ? p.status : null;
       const cur = await db.getPost(p.id);
       const row = {
         platform: p.platform, lang: p.lang || 'en', day: p.day, time: p.time,
         scheduled_at: scheduledAt(p, settings), text: p.text, card: p.card || null,
       };
       if (!cur) {
-        await db.insertPost({ id: p.id, ...row, status: fileStatus, source: 'file' });
+        await db.insertPost({ id: p.id, ...row, status: explicit || (settings.autoApprove ? 'approved' : 'draft'), source: 'file' });
         added++;
       } else if (cur.source === 'file' && ['draft', 'changes'].includes(cur.status)) {
         const changed = cur.text !== p.text || cur.time !== p.time || cur.day !== p.day || JSON.stringify(cur.card) !== JSON.stringify(p.card || null);
-        if (changed || fileStatus !== 'draft') {
-          await db.updatePost(p.id, { ...row, status: fileStatus === 'draft' ? cur.status : fileStatus });
+        const status = explicit && explicit !== 'draft' ? explicit : cur.status;
+        if (changed || status !== cur.status) {
+          await db.updatePost(p.id, { ...row, status });
           updated++;
         }
       }
     }
   }
+  // When autoApprove is first switched on, approve the upcoming posts that were already waiting (once).
+  if (settings.autoApprove && !(await db.getState('auto_approve_backlog_done'))) {
+    const r = await db.q("UPDATE social_posts SET status = 'approved' WHERE status = 'draft' AND scheduled_at > ?", [new Date()]);
+    await db.setState('auto_approve_backlog_done', true);
+    if (r.affectedRows) await db.log('info', `auto-approve switched on: approved ${r.affectedRows} upcoming posts`);
+  } else if (!settings.autoApprove && (await db.getState('auto_approve_backlog_done'))) {
+    await db.q("DELETE FROM social_state WHERE k = 'auto_approve_backlog_done'"); // so switching it on again catches up again
+  }
+
   // A post taken out of its file is removed too, as long as it is still waiting for review.
   if (readAll) {
     const stale = await db.q("SELECT id FROM social_posts WHERE source = 'file' AND status IN ('draft','changes')");

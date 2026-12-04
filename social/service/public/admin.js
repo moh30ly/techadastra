@@ -119,6 +119,7 @@
       <header class="pad"><div class="wrap">
         <div class="top"><div class="brand">${MARK}Adastra Technology &amp; Consulting</div><span class="sp"></span><button class="ghost" id="logout">Sign out</button></div>
         <h1>Social posts</h1>
+        ${S.autoApprove ? '<div class="dry" style="background:#d9f2e3;color:#0f3d26">Auto-approve is on: new posts go out at their time unless you press Reject. Turn it off with "autoApprove": false in social/settings.json.</div>' : ''}
         ${S.dryRun ? '<div class="dry">Test mode: approved posts are marked as posted but nothing is sent to the networks. Set SOCIAL_DRY_RUN=0 in .env to go live.</div>' : ''}
         <div class="nets">${Object.entries(S.platforms).map(([k, n]) => netCard(k, n)).join('')}</div>
       </div></header>

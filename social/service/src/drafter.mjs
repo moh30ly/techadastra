@@ -1,4 +1,4 @@
-// Writes next week's drafts with Claude, from social/brand.md and settings.json. Drafts always wait for approval.
+// Writes next week's posts with Claude, from social/brand.md and settings.json. They wait for approval unless autoApprove is on.
 import Anthropic from '@anthropic-ai/sdk';
 import { cfg, loadSettings, loadBrand, PLATFORM_NAMES } from './config.mjs';
 import * as db from './db.mjs';
@@ -120,7 +120,7 @@ ${slots.map((s) => `${s.id}: ${PLATFORM_NAMES[s.platform]}, ${s.day} (${['Sunday
     const post = toPost(s, d);
     const errs = validate(post);
     if (errs.length) { await db.log('warn', `draft dropped: ${errs.join('; ')}`, s.id); continue; }
-    await db.insertPost({ ...post, scheduled_at: scheduledAt(post, settings), status: 'draft', source: 'claude' });
+    await db.insertPost({ ...post, scheduled_at: scheduledAt(post, settings), status: settings.autoApprove ? 'approved' : 'draft', source: 'claude' });
     added++;
   }
   await db.log('info', `drafted ${added} posts for the week of ${monday}`);
@@ -142,7 +142,7 @@ Return exactly one entry with id ${post.id}.${post.platform === 'instagram' ? ' 
   const next = toPost({ id: post.id, platform: post.platform, day: post.day, time: post.time }, d);
   const errs = validate(next);
   if (errs.length) throw new Error(`the rewrite was not usable: ${errs.join('; ')}`);
-  await db.updatePost(post.id, { text: next.text, lang: next.lang, card: next.card, status: 'draft', note: null });
+  await db.updatePost(post.id, { text: next.text, lang: next.lang, card: next.card, status: settings.autoApprove ? 'approved' : 'draft', note: null });
   await db.log('info', 'rewritten by Claude', post.id);
 }
 

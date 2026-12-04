@@ -1,5 +1,6 @@
 {
   "timezone": "Europe/Istanbul",
+  "autoApprove": true,
   "jitterMinutes": 10,
   "missedAfterMinutes": 180,
   "platforms": {

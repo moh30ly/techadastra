@@ -88,7 +88,7 @@ async function api(req, res, url) {
   if (route === '/state' && m === 'GET') {
     const settings = loadSettings();
     return send(res, 200, {
-      dryRun: cfg.dryRun, aiEnabled: !!cfg.anthropicKey, drafting, today: todayInZone(), timezone: settings.timezone,
+      dryRun: cfg.dryRun, aiEnabled: !!cfg.anthropicKey, drafting, autoApprove: !!settings.autoApprove, today: todayInZone(), timezone: settings.timezone,
       perDay: Object.fromEntries(Object.entries(settings.platforms).map(([k, v]) => [k, v.perDay])),
       draftingDay: settings.drafting, platforms: await platformStatus(), publicUrl: cfg.publicUrl,
       linkedinRedirect: linkedin.redirectUri(),

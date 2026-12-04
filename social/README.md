@@ -10,7 +10,8 @@ It runs on server 1 as one more container next to the website, with an admin pag
                                        ┘     (edit · change · reject)
 ```
 
-- Nothing is posted until a post is **Approved**.
+- Nothing is posted until a post is **Approved**. With `"autoApprove": true` in `settings.json` (currently on), new posts are approved
+  automatically and go out at their time unless you press **Reject** first. A post you marked **Change** still waits for you.
 - Times are Istanbul time, shifted by a few minutes per post so they don't look robotic.
 - Instagram posts get a branded image card, made automatically and served from `/social-media/`.
 - A post that couldn't go out within 3 hours (server off, keys missing) is marked **Missed**, not sent late.
