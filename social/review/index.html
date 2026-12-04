@@ -1,0 +1,211 @@
+<title>Adastra Social Review</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE work: an approval queue shown to the business owner
+   IDEA a publishing calendar: each post previewed as it will look on its network, with a verdict stamp
+   PICTURE the week's queue itself, posts drawn as LinkedIn, X and Instagram previews
+   COLOUR Adastra navy #0b2545 band, white ground, blue #1b4fd1 action, gold #d8b65e star, green/amber/red verdicts
+   TYPE Inter 800 titles, Inter text (the site's enterprise face)
+   LAYOUT navy header with tally; sticky filter bar; one band per day, cards in a 3-up grid; phone stacks to one column */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0a1322);--card:light-dark(#fff,#111d31);--ink:light-dark(#0f1f3a,#e8edf6);--mut:light-dark(#4a5670,#9fb0cb);--line:light-dark(#dfe4ee,#22324d);--navy:#0b2545;--blue:light-dark(#1b4fd1,#6e93ff);--gold:#d8b65e;--ok:light-dark(#137a4a,#4fd08f);--okbg:light-dark(#e6f5ec,#123526);--chg:light-dark(#9a6200,#f0b54a);--chgbg:light-dark(#fff4dd,#3a2b0e);--no:light-dark(#b42318,#ff7b70);--nobg:light-dark(#fdecea,#3d1714)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--navy);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 32px);padding-bottom:28px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;opacity:.92}
+.brand svg{width:30px;height:30px}
+header h1{font-size:clamp(30px,4.4vw,46px);line-height:1.05;letter-spacing:-.02em;margin:18px 0 8px;font-weight:800}
+header p{margin:0;max-width:62ch;color:#c9d4e8}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:22px}
+.t{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:10px;padding:10px 14px}
+.t b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.t span{font-size:13px;color:#c9d4e8}
+.t.ok b{color:#6fe0a4}.t.chg b{color:#f6c768}.t.no b{color:#ff9a90}
+.meter{display:flex;height:8px;border-radius:99px;overflow:hidden;background:rgba(255,255,255,.12);margin-top:14px}
+.meter i{display:block;height:100%}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-block:10px}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font:600 14px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;cursor:pointer;min-height:40px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sp{flex:1}
+.status{font-size:13px;color:var(--mut)}
+.day{padding-block:22px 6px}
+.day h2{font-size:20px;margin:0 0 12px;letter-spacing:-.01em}
+.day h2 small{font-weight:500;color:var(--mut);font-size:14px;margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
+.post{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.post.ok{border-color:var(--ok);box-shadow:inset 0 0 0 1px var(--ok)}
+.post.chg{border-color:var(--chg);box-shadow:inset 0 0 0 1px var(--chg)}
+.post.no{opacity:.55}
+.ph{display:flex;align-items:center;gap:10px;padding:12px 14px 0}
+.av{width:38px;height:38px;border-radius:50%;background:var(--navy);display:grid;place-items:center;flex:none}
+.av svg{width:24px;height:24px}
+.post.linkedin .av{border-radius:6px}
+.who{line-height:1.2;font-size:14px}
+.who b{display:block}
+.who span{color:var(--mut);font-size:13px}
+.net{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:13px;color:var(--mut);white-space:nowrap}
+.net svg{width:16px;height:16px}
+.body{padding:10px 14px 12px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.body .tag{color:var(--blue)}
+.ig{aspect-ratio:1;margin:10px 0 0;display:flex;flex-direction:column;justify-content:space-between;padding:8% 8% 7%;position:relative}
+.ig.navy{background:#0b2545;color:#fff}
+.ig.white{background:#fff;color:#0b2545;border-block:1px solid var(--line)}
+.ig.gold{background:linear-gradient(135deg,#f6ead0,#e9d3a0);color:#0b2545}
+.ig .k{font-size:12px;font-weight:700;letter-spacing:.02em;display:flex;align-items:center;gap:7px;opacity:.85}
+.ig .k svg{width:20px;height:20px}
+.ig h3{margin:0;font-size:clamp(20px,6.2cqw,30px);line-height:1.12;letter-spacing:-.02em;font-weight:800}
+.ig .s{font-size:14px;font-weight:600;opacity:.8;margin-top:10px}
+.ig.navy .s{color:var(--gold);opacity:1}
+.igwrap{container-type:inline-size}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;padding:0 14px 10px;font-size:13px;color:var(--mut)}
+.meta .count{margin-left:auto;font-variant-numeric:tabular-nums}
+.meta .count.warn{color:var(--no);font-weight:700}
+.act{border-top:1px solid var(--line);padding:10px 14px 12px;margin-top:auto}
+.btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.b{font:600 14px Inter,sans-serif;min-height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.b:hover{border-color:var(--mut)}
+.b:disabled{cursor:not-allowed;opacity:.5}
+.b.ok[aria-pressed=true]{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.b.chg[aria-pressed=true]{background:var(--chgbg);color:var(--chg);border-color:var(--chg)}
+.b.no[aria-pressed=true]{background:var(--nobg);color:var(--no);border-color:var(--no)}
+.note{margin-top:8px}
+.note textarea{width:100%;font:15px/1.4 Inter,sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);min-height:64px;resize:vertical}
+.note .row{display:flex;gap:8px;align-items:center;margin-top:6px;font-size:13px;color:var(--mut)}
+.note .save{font:600 14px Inter,sans-serif;background:var(--blue);color:#fff;border:0;border-radius:8px;padding:8px 14px;min-height:38px;cursor:pointer}
+.saved-note{margin-top:8px;font-size:14px;background:var(--chgbg);color:var(--ink);border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+footer{padding-block:28px 40px;color:var(--mut);font-size:14px}
+.empty{color:var(--mut);padding:24px 0}
+@media(max-width:600px){.net span{display:none}}
+</style>
+
+<header class="pad"><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#fff"/><path d="M11 30 20 10l9 20" fill="none" stroke="#0b2545" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.6 23.5c4.6-2.2 10.6-2.6 15.6-1" fill="none" stroke="#0b2545" stroke-width="2.2" stroke-linecap="round"/><path d="M30 6.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#d8b65e"/></svg>Adastra Technology &amp; Consulting</div>
+  <h1>Social posts for 7–13 December</h1>
+  <p>Approve each post, ask for a change with a note, or reject it. Nothing is published until it is approved. Times are Istanbul time and will shift by a few minutes each day so the posting doesn't look robotic.</p>
+  <div class="tally" id="tally"></div>
+  <div class="meter" id="meter" aria-hidden="true"></div>
+</div></header>
+
+<div class="bar pad"><div class="wrap">
+  <button class="chip" data-f="all" aria-pressed="true">All</button>
+  <button class="chip" data-f="linkedin" aria-pressed="false">LinkedIn</button>
+  <button class="chip" data-f="x" aria-pressed="false">X</button>
+  <button class="chip" data-f="instagram" aria-pressed="false">Instagram</button>
+  <button class="chip" data-f="pending" aria-pressed="false">Not reviewed</button>
+  <span class="sp"></span>
+  <span class="status" id="status">Connecting…</span>
+</div></div>
+
+<main class="pad"><div class="wrap" id="days"></div></main>
+<footer class="pad"><div class="wrap">Instagram posts are shown with the image card that will be generated for them. LinkedIn and X posts go out as text. Hashtags are part of the post text.</div></footer>
+
+<script id="data" type="application/json">{"week":"2026-12-07","timezone":"Europe/Istanbul","posts":[{"id":"li-1","platform":"linkedin","day":"2026-12-07","time":"09:30","lang":"en","text":"Most training budgets for next year get decided in the next few weeks.\n\nHere's the question we keep asking HR and L&D teams: what is the one skill gap that slowed your team down most this year?\n\nNot the trendy one. The real one.\n\nFor some it's people using AI tools with no shared rules. For others it's analysts rebuilding the same Excel report every Monday. For a few it's developers who never picked up proper Git and code review habits.\n\nStart your 2027 plan from that one gap and the rest of the plan gets easier.\n\nIf you'd like to talk it through, our inbox is open.\n\n#CorporateTraining #LearningAndDevelopment #Istanbul"},{"id":"li-2","platform":"linkedin","day":"2026-12-08","time":"09:30","lang":"tr","text":"Ekibinizde bugün kaç kişi ChatGPT veya benzeri bir yapay zekâ aracı kullandı?\n\nMuhtemelen tahmin ettiğinizden fazla.\n\nSorun kullanmaları değil. Sorun, çoğu şirkette bu araçlara hangi verinin girilebileceğine dair yazılı bir kural olmaması.\n\nYapay zekâ eğitimlerimize hep aynı yerden başlıyoruz: önce herkesin anlayabileceği birkaç basit kural, sonra verimlilik. Sıralama önemli.\n\nSizin şirketinizde böyle bir politika var mı? Yorumlarda merak ediyoruz.\n\n#YapayZeka #KurumsalEğitim #İK"},{"id":"li-3","platform":"linkedin","day":"2026-12-09","time":"09:30","lang":"en","text":"People sometimes ask why we deliver the same program in three languages.\n\nBecause people learn hard things best in the language they think in.\n\nA Turkish engineer can follow a machine learning workshop in English. But when the concepts get difficult, the questions stop. In their own language the questions keep coming, and the questions are where the learning happens.\n\nSo every program we run is available in English, Turkish or German, and we split mixed teams into parallel sessions when that helps.\n\nSmall detail. Big difference in the room.\n\n#CorporateTraining #Multilingual #Upskilling"},{"id":"li-4","platform":"linkedin","day":"2026-12-10","time":"09:30","lang":"en","text":"How we build a training program, in four steps:\n\n1. Assess. We map the skills your team has today and agree on the outcomes that matter to the business.\n2. Design. The curriculum uses your tools, your data and examples from your actual work, not generic slides.\n3. Deliver. Hands-on sessions on-site in Istanbul or live online, in the language your team prefers.\n4. Measure. Participants are assessed before and after, and your HR team gets a clear report.\n\nThe step most companies skip is the first one. It's also the one that decides whether the training pays off.\n\n#LearningAndDevelopment #AI #SoftwareEngineering"},{"id":"li-5","platform":"linkedin","day":"2026-12-11","time":"09:30","lang":"de","text":"Viele internationale Unternehmen in Istanbul haben deutschsprachige Teams. Schulungen auf Deutsch sind vor Ort trotzdem selten.\n\nDeshalb bieten wir unsere Programme zu künstlicher Intelligenz, Softwareentwicklung und digitalen Arbeitsplatzkompetenzen auch auf Deutsch an, in Istanbul vor Ort oder live online.\n\nWenn Ihr Team lieber auf Deutsch lernt, schreiben Sie uns gern.\n\n#Weiterbildung #Istanbul #KI"},{"id":"li-6","platform":"linkedin","day":"2026-12-12","time":"11:00","lang":"en","text":"Game engines aren't just for games anymore.\n\nUnity and Unreal are being used to build safety drills, equipment walk-throughs, virtual site tours and onboarding experiences.\n\nThe rule of thumb is simple: if something is expensive, rare or risky to practise in real life, it's a good candidate for a simulation.\n\nWe teach game and simulation technology for exactly that reason. The skills that make a good game also make good training.\n\n#Unity #UnrealEngine #Simulation #Training"},{"id":"li-7","platform":"linkedin","day":"2026-12-13","time":"11:00","lang":"tr","text":"Ekibinizde her pazartesi aynı Excel raporunu elle hazırlayan biri var mı?\n\nÇoğu şirkette var. Ve genellikle bu iş haftada birkaç saat sürüyor.\n\nPower Query ile veriyi bir kez bağlayıp temizleme adımlarını kaydettiğinizde, sonraki haftalarda rapor tek tıkla yenileniyor.\n\nKüçük bir beceri, yıl boyunca ciddi bir zaman kazancı. Dijital çalışma becerileri eğitimlerimizde en çok teşekkür aldığımız konulardan biri de bu.\n\n#Excel #Verimlilik #KurumsalEğitim"},{"id":"x-1","platform":"x","day":"2026-12-07","time":"09:10","lang":"en","text":"Quick AI tip for busy teams: before you paste anything into a chatbot, ask yourself one question. Would I be OK if this text ended up on a public website?\n\nIf not, don't paste it."},{"id":"x-2","platform":"x","day":"2026-12-07","time":"13:20","lang":"en","text":"Planning your 2027 training budget? Start with the one skill gap that slowed your team down most this year.\n\nNot the trendy one. The real one."},{"id":"x-3","platform":"x","day":"2026-12-07","time":"18:40","lang":"tr","text":"Excel'de DÜŞEYARA hâlâ işinizi görüyorsa sorun yok. Ama ÇAPRAZARA'yı bir kez denerseniz geri dönmek zor: sola doğru arama, bulunamazsa varsayılan değer, daha az hata."},{"id":"x-4","platform":"x","day":"2026-12-08","time":"09:10","lang":"en","text":"Junior developers learn more from one honest code review than from three online courses.\n\nNo reviews on your team yet? Start this week. Small pull requests, kind comments, clear reasons."},{"id":"x-5","platform":"x","day":"2026-12-08","time":"13:20","lang":"en","text":"\"Do I need to be good at math to learn Python?\"\n\nNo. You need patience and a real problem you want to solve. The math comes later, if it comes at all."},{"id":"x-6","platform":"x","day":"2026-12-08","time":"18:40","lang":"tr","text":"Yapay zekâ çalışanlarınızın yerini almayacak. Ama yapay zekâyı iyi kullanan çalışanlar, kullanmayanların önüne geçecek.\n\nEğitim tam olarak bu farkı kapatmak için var."},{"id":"x-7","platform":"x","day":"2026-12-09","time":"09:10","lang":"en","text":"Most AI training fails because it starts with tools instead of tasks.\n\nAsk people what they actually do every week. Then show them where AI helps with that."},{"id":"x-8","platform":"x","day":"2026-12-09","time":"13:20","lang":"en","text":"Git tip: write commit messages for the person who will read them in six months.\n\nThat person is usually you. \"fix stuff\" helps nobody."},{"id":"x-9","platform":"x","day":"2026-12-09","time":"18:40","lang":"tr","text":"Beşiktaş'ta bir eğitim salonu, üç dil ve tek bir hedef: ekiplerin teknolojiyi gerçekten kendi işinde kullanabilmesi.\n\nKurumsal eğitim planlıyorsanız konuşalım."},{"id":"x-10","platform":"x","day":"2026-12-10","time":"09:10","lang":"en","text":"Unity and Unreal are quietly becoming training tools: safety drills, equipment walk-throughs, onboarding tours.\n\nIf it's expensive or risky to practise in real life, simulate it."},{"id":"x-11","platform":"x","day":"2026-12-10","time":"13:20","lang":"en","text":"Security awareness training doesn't have to be boring.\n\nOne realistic phishing email, picked apart together as a team, teaches more than an hour of slides."},{"id":"x-12","platform":"x","day":"2026-12-10","time":"18:40","lang":"tr","text":"Kod öğrenmeye başlamak için en iyi zaman dündü. İkinci en iyi zaman bugün.\n\nPython ile ilk küçük otomasyonunuzu yazmak sandığınızdan çok daha kolay."},{"id":"x-13","platform":"x","day":"2026-12-11","time":"09:10","lang":"en","text":"Friday question for managers: what's one task your team still does by hand every week that a simple script could do?\n\nCurious to hear the answers."},{"id":"x-14","platform":"x","day":"2026-12-11","time":"13:20","lang":"en","text":"Prompting tip: give the AI a role, the context, and one example of the output you want.\n\nThree lines of setup beat ten rounds of \"no, not like that\"."},{"id":"x-15","platform":"x","day":"2026-12-11","time":"18:40","lang":"tr","text":"Hafta sonu için küçük bir deneme: bir yapay zekâ asistanına bu hafta yaptığınız bir işi anlatın ve \"bunu nasıl daha hızlı yapardım?\" diye sorun.\n\nCevaplar sizi şaşırtabilir."},{"id":"x-16","platform":"x","day":"2026-12-12","time":"10:15","lang":"en","text":"Adults learning to code have one big advantage over students: they already know which problems are worth solving."},{"id":"x-17","platform":"x","day":"2026-12-12","time":"14:00","lang":"en","text":"Weekend project idea: build a tiny game in Unity in one afternoon. A ball, a platform, a goal.\n\nYou'll learn more about programming logic than you expect."},{"id":"x-18","platform":"x","day":"2026-12-12","time":"19:00","lang":"tr","text":"Cumartesi sorusu: bu yıl öğrendiğiniz en faydalı dijital beceri neydi?\n\nBizimki kesinlikle yapay zekâya daha iyi soru sormak."},{"id":"x-19","platform":"x","day":"2026-12-13","time":"10:15","lang":"en","text":"What tech skill do you want your team to get better at in 2027? AI, data, coding, something else?\n\nCurious what people are planning."},{"id":"x-20","platform":"x","day":"2026-12-13","time":"14:00","lang":"en","text":"Windows tip most people miss: press Windows + V for clipboard history. Everything you copied today, not just the last thing."},{"id":"x-21","platform":"x","day":"2026-12-13","time":"19:00","lang":"tr","text":"Yeni haftaya başlarken: ekibinizin 2027'de kazanmasını istediğiniz tek bir dijital yetkinlik seçin. Sadece bir tane.\n\nSonra onun için plan yapın."},{"id":"ig-1","platform":"instagram","day":"2026-12-07","time":"10:00","lang":"en","card":{"style":"navy","title":"Before you paste it into AI, ask: would I post this publicly?","sub":"A one-line AI safety rule"},"text":"A simple rule we teach in every AI workshop.\n\nIf the answer is no, keep it out of the chatbot. Client names, contracts, salaries, passwords: all no.\n\nSave this for your team.\n\n#AI #ArtificialIntelligence #WorkSmarter #TechTraining #Istanbul"},{"id":"ig-2","platform":"instagram","day":"2026-12-07","time":"14:30","lang":"en","card":{"style":"white","title":"3 Excel functions that save hours","sub":"XLOOKUP · FILTER · UNIQUE"},"text":"If you still copy and paste between sheets, try these three.\n\nXLOOKUP finds a value in any direction. FILTER pulls every matching row in one go. UNIQUE gives you a clean list without duplicates.\n\nWhich one do you use most?\n\n#Excel #Productivity #DigitalSkills #OfficeTips"},{"id":"ig-3","platform":"instagram","day":"2026-12-07","time":"20:00","lang":"tr","card":{"style":"gold","title":"Yapay zekâ işinizi almaz. Onu iyi kullanan biri alabilir.","sub":"Adastra"},"text":"Yapay zekâ araçları artık her ekipte. Fark, onları bilerek ve güvenle kullanabilmekte.\n\nKurumsal yapay zekâ eğitimlerimiz tam olarak bunun için var.\n\n#YapayZeka #KurumsalEğitim #Teknoloji #İstanbul"},{"id":"ig-4","platform":"instagram","day":"2026-12-08","time":"10:00","lang":"en","card":{"style":"navy","title":"What we teach","sub":"AI · Software · Digital skills · Game tech"},"text":"Adastra is a technology training and consulting company in Beşiktaş, Istanbul.\n\nWe train teams in artificial intelligence, software engineering, digital workplace skills and game technology, on-site or live online, in English, Turkish and German.\n\nLink in bio.\n\n#Adastra #CorporateTraining #Istanbul #Besiktas"},{"id":"ig-5","platform":"instagram","day":"2026-12-08","time":"14:30","lang":"en","card":{"style":"white","title":"Good prompt = Role + Context + Example","sub":"Prompting, made simple"},"text":"Role: \"You are an HR specialist.\"\nContext: \"We are writing a job ad for a junior data analyst in Istanbul.\"\nExample: paste one ad you like.\n\nThree lines of setup, much better answers.\n\n#PromptEngineering #AI #ChatGPT #WorkSmarter"},{"id":"ig-6","platform":"instagram","day":"2026-12-08","time":"20:00","lang":"tr","card":{"style":"gold","title":"Python öğrenmek için matematik dahisi olmanız gerekmez.","sub":"Sabır + gerçek bir problem"},"text":"En çok duyduğumuz soru: \"Matematiğim zayıf, Python öğrenebilir miyim?\"\n\nEvet. İhtiyacınız olan şey sabır ve çözmek istediğiniz gerçek bir problem.\n\n#Python #Yazılım #KodÖğren #Eğitim"},{"id":"ig-7","platform":"instagram","day":"2026-12-09","time":"10:00","lang":"en","card":{"style":"navy","title":"English · Türkçe · Deutsch","sub":"Every program, three languages"},"text":"People learn difficult things best in the language they think in.\n\nThat's why every Adastra program runs in English, Turkish or German.\n\n#Multilingual #CorporateTraining #Istanbul #Learning"},{"id":"ig-8","platform":"instagram","day":"2026-12-09","time":"14:30","lang":"en","card":{"style":"white","title":"Commit messages are letters to your future self.","sub":"git commit -m \"...\""},"text":"\"fix stuff\" tells you nothing six months from now.\n\nTry: what changed, and why. \"Fix rounding in invoice totals for TRY\" says it all.\n\n#Git #Programming #Developers #CodeTips"},{"id":"ig-9","platform":"instagram","day":"2026-12-09","time":"20:00","lang":"tr","card":{"style":"gold","title":"Analiz → Tasarım → Eğitim → Ölçüm","sub":"Eğitimlerimizi nasıl kuruyoruz"},"text":"Her program aynı dört adımla başlar.\n\nÖnce ekibinizin bugünkü yetkinliklerini analiz ederiz. Sonra kendi araçlarınız ve örneklerinizle bir müfredat tasarlarız. Eğitimi uygulamalı veririz ve sonunda gelişimi ölçeriz.\n\n#KurumsalEğitim #İK #Gelişim"},{"id":"ig-10","platform":"instagram","day":"2026-12-10","time":"10:00","lang":"en","card":{"style":"navy","title":"If it's risky to practise in real life, simulate it.","sub":"Game tech for training"},"text":"Unity and Unreal Engine are no longer just for games. Teams use them for safety drills, equipment training and virtual tours.\n\nWe teach the skills to build them.\n\n#Unity #UnrealEngine #Simulation #GameDev"},{"id":"ig-11","platform":"instagram","day":"2026-12-10","time":"14:30","lang":"en","card":{"style":"white","title":"Spot the phish","sub":"Urgent tone · Odd sender · Unexpected link"},"text":"Three signs that an email deserves a second look.\n\nWhen in doubt, don't click. Ask your IT team.\n\n#CyberSecurity #SecurityAwareness #Phishing #DigitalSkills"},{"id":"ig-12","platform":"instagram","day":"2026-12-10","time":"20:00","lang":"tr","card":{"style":"gold","title":"Ofisinizde, Beşiktaş'ta ya da online.","sub":"Size uyan eğitim formatı"},"text":"Eğitimlerimizi şirketinizin ofisinde, Beşiktaş'taki eğitim salonumuzda veya canlı online olarak veriyoruz.\n\nTam gün, yarım gün ya da haftalık oturumlar.\n\n#KurumsalEğitim #Beşiktaş #İstanbul"},{"id":"ig-13","platform":"instagram","day":"2026-12-11","time":"10:00","lang":"en","card":{"style":"navy","title":"What do you still do by hand every week?","sub":"Friday question"},"text":"Copying data between files? Renaming hundreds of photos? Building the same report?\n\nTell us in the comments. Chances are a small script could do it.\n\n#Automation #Python #Productivity"},{"id":"ig-14","platform":"instagram","day":"2026-12-11","time":"14:30","lang":"en","card":{"style":"white","title":"Weekend challenge","sub":"Ask an AI assistant how to do one task faster"},"text":"Pick one thing you did this week. Describe it to an AI assistant and ask how to do it faster.\n\nTry it and tell us what you found.\n\n#AI #WeekendChallenge #WorkSmarter"},{"id":"ig-15","platform":"instagram","day":"2026-12-11","time":"20:00","lang":"tr","card":{"style":"gold","title":"Hafta sonundan önce 3 dijital alışkanlık","sub":"Ekranı kilitle · Yedek al · Güncelle"},"text":"Bilgisayarınızdan kalkarken ekranı kilitleyin (Windows + L). Önemli dosyalarınızı yedekleyin. Bekleyen güncellemeleri yükleyin.\n\nİyi hafta sonları.\n\n#SiberGüvenlik #DijitalBeceriler #İpucu"},{"id":"ig-16","platform":"instagram","day":"2026-12-12","time":"11:00","lang":"en","card":{"style":"navy","title":"Build a game in one afternoon","sub":"A ball · a platform · a goal"},"text":"The best way to learn game development is to finish something small.\n\nOne ball, one platform, one goal. Start there.\n\n#GameDev #Unity #LearnToCode #WeekendProject"},{"id":"ig-17","platform":"instagram","day":"2026-12-12","time":"15:00","lang":"en","card":{"style":"white","title":"It's never too late to learn to code.","sub":"You already know which problems matter"},"text":"Adults learning to code have one big advantage: they already know which problems are worth solving.\n\n#LearnToCode #Python #CareerGrowth #Upskilling"},{"id":"ig-18","platform":"instagram","day":"2026-12-12","time":"20:00","lang":"tr","card":{"style":"gold","title":"Bu yıl öğrendiğiniz en faydalı dijital beceri neydi?","sub":"Cumartesi sorusu"},"text":"Bizimki: yapay zekâya daha iyi soru sormak.\n\nSizinkini yorumlarda bekliyoruz.\n\n#DijitalBeceriler #YapayZeka #Öğrenme"},{"id":"ig-19","platform":"instagram","day":"2026-12-13","time":"11:00","lang":"en","card":{"style":"navy","title":"Pick one skill for 2027. Just one.","sub":"Then make a plan for it"},"text":"Trying to learn everything usually means learning nothing.\n\nOne skill, one plan, a little every week.\n\n#Goals2027 #Learning #Upskilling"},{"id":"ig-20","platform":"instagram","day":"2026-12-13","time":"15:00","lang":"en","card":{"style":"white","title":"Windows + V","sub":"Clipboard history: everything you copied today"},"text":"Most people only ever paste the last thing they copied.\n\nPress Windows + V to see your clipboard history (turn it on the first time you open it).\n\n#WindowsTips #Productivity #DigitalSkills"},{"id":"ig-21","platform":"instagram","day":"2026-12-13","time":"20:00","lang":"tr","card":{"style":"gold","title":"Yeni hafta, yeni bir beceri.","sub":"Adastra Teknoloji & Danışmanlık"},"text":"Bu hafta öğrenmek istediğiniz bir konu var mı? Yapay zekâ, yazılım, Excel ya da oyun teknolojileri.\n\nBize yazın, size uygun programı birlikte bulalım.\n\n#Eğitim #Teknoloji #Beşiktaş #İstanbul"}]}</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('data').textContent);
+const posts = D.posts;
+const R = {};
+let filter = 'all', db = null, coll = null, canWrite = false, openNote = null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MARK = (bg, fg) => `<svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="${bg}"/><path d="M11 30 20 10l9 20" fill="none" stroke="${fg}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.6 23.5c4.6-2.2 10.6-2.6 15.6-1" fill="none" stroke="${fg}" stroke-width="2.2" stroke-linecap="round"/><path d="M30 6.5l.9 2.3 2.3.9-2.3.9-.9 2.3-.9-2.3-2.3-.9 2.3-.9z" fill="#d8b65e"/></svg>`;
+const ICON = {
+  linkedin: '<svg viewBox="0 0 24 24" fill="#0a66c2"><path d="M20.4 20.5h-3.6v-5.6c0-1.3 0-3-1.8-3s-2.1 1.4-2.1 2.9v5.7H9.3V9h3.4v1.6c.5-.9 1.6-1.8 3.4-1.8 3.6 0 4.3 2.4 4.3 5.5v6.2zM5.3 7.4a2.1 2.1 0 1 1 0-4.2 2.1 2.1 0 0 1 0 4.2zM7.1 20.5H3.5V9h3.6v11.5zM22.2 0H1.8C.8 0 0 .8 0 1.7v20.6c0 .9.8 1.7 1.8 1.7h20.4c1 0 1.8-.8 1.8-1.7V1.7C24 .8 23.2 0 22.2 0z"/></svg>',
+  x: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.2 2.3h3.4l-7.4 8.4 8.7 11.5h-6.8l-5.3-7-6.1 7H1.3l7.9-9L.9 2.3h7l4.8 6.4 5.5-6.4zm-1.2 17.9h1.9L7.1 4.2H5.1l11.9 16z"/></svg>',
+  instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="#d62976" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#d62976"/></svg>'
+};
+const NAME = { linkedin: 'LinkedIn', x: 'X', instagram: 'Instagram' };
+const HANDLE = { linkedin: 'Company page', x: '@techadastra', instagram: '@techadastra' };
+const LANG = { en: 'English', tr: 'Türkçe', de: 'Deutsch' };
+const fmtDay = d => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }); };
+const tags = t => esc(t).replace(/(^|\s)(#[\p{L}\p{N}_]+)/gu, '$1<span class="tag">$2</span>');
+const st = id => (R[id] && R[id].status) || 'pending';
+
+function card(p) {
+  const s = st(p.id), cls = { approved: 'ok', changes: 'chg', rejected: 'no' }[s] || '';
+  const n = [...p.text].length;
+  const ig = p.card ? `<div class="igwrap"><div class="ig ${esc(p.card.style)}"><div class="k">${MARK(p.card.style === 'navy' ? '#fff' : '#0b2545', p.card.style === 'navy' ? '#0b2545' : '#fff')}adastra</div><div><h3>${esc(p.card.title)}</h3><div class="s">${esc(p.card.sub)}</div></div></div></div>` : '';
+  const dis = canWrite ? '' : ' disabled';
+  const note = R[p.id] && R[p.id].note;
+  return `<article class="post ${p.platform} ${cls}" data-id="${esc(p.id)}">
+    <div class="ph"><div class="av">${MARK('#0b2545', '#fff')}</div><div class="who"><b>Adastra Technology &amp; Consulting</b><span>${HANDLE[p.platform]}</span></div><div class="net">${ICON[p.platform]}<span>${NAME[p.platform]}</span></div></div>
+    ${p.platform === 'instagram' ? ig : ''}
+    <div class="body">${tags(p.text)}</div>
+    <div class="meta"><span>${esc(p.time)}</span><span>${LANG[p.lang] || esc(p.lang)}</span>${p.platform === 'x' ? `<span class="count ${n > 280 ? 'warn' : ''}">${n}/280</span>` : `<span class="count">${n} chars</span>`}</div>
+    <div class="act">
+      <div class="btns">
+        <button class="b ok" data-s="approved" aria-pressed="${s === 'approved'}"${dis}>Approve</button>
+        <button class="b chg" data-s="changes" aria-pressed="${s === 'changes'}"${dis}>Change</button>
+        <button class="b no" data-s="rejected" aria-pressed="${s === 'rejected'}"${dis}>Reject</button>
+      </div>
+      ${openNote === p.id ? `<div class="note"><label class="sr" for="n-${esc(p.id)}" style="font-size:13px;color:var(--mut)">What should change?</label><textarea id="n-${esc(p.id)}" placeholder="e.g. make it shorter, mention our Beşiktaş classroom…">${esc(note || '')}</textarea><div class="row"><button class="save" data-save>Save note</button><span>Claude rewrites it and puts it back here for review.</span></div></div>` : (note ? `<div class="saved-note">${esc(note)}</div>` : '')}
+    </div>
+  </article>`;
+}
+
+function render() {
+  const keep = posts.filter(p => filter === 'all' || p.platform === filter || (filter === 'pending' && st(p.id) === 'pending'));
+  const days = [...new Set(posts.map(p => p.day))];
+  const order = { linkedin: 0, x: 1, instagram: 2 };
+  const html = days.map(d => {
+    const ps = keep.filter(p => p.day === d).sort((a, b) => order[a.platform] - order[b.platform] || a.time.localeCompare(b.time));
+    if (!ps.length) return '';
+    return `<section class="day"><h2>${fmtDay(d)}<small>${ps.length} post${ps.length > 1 ? 's' : ''}</small></h2><div class="grid">${ps.map(card).join('')}</div></section>`;
+  }).join('');
+  document.getElementById('days').innerHTML = html || '<p class="empty">Nothing here. Every post in this view has been reviewed.</p>';
+  const c = { approved: 0, changes: 0, rejected: 0, pending: 0 };
+  posts.forEach(p => c[st(p.id)]++);
+  const T = posts.length;
+  document.getElementById('tally').innerHTML =
+    `<div class="t"><b>${T}</b><span>posts this week</span></div><div class="t ok"><b>${c.approved}</b><span>approved</span></div><div class="t chg"><b>${c.changes}</b><span>need a change</span></div><div class="t no"><b>${c.rejected}</b><span>rejected</span></div><div class="t"><b>${c.pending}</b><span>not reviewed</span></div>`;
+  document.getElementById('meter').innerHTML = `<i style="width:${c.approved / T * 100}%;background:#6fe0a4"></i><i style="width:${c.changes / T * 100}%;background:#f6c768"></i><i style="width:${c.rejected / T * 100}%;background:#ff9a90"></i>`;
+  if (openNote) { const ta = document.getElementById('n-' + openNote); if (ta) ta.focus(); }
+}
+
+async function save(id, patch) {
+  const prev = R[id];
+  R[id] = Object.assign({}, prev, patch, { updatedAt: new Date().toISOString() });
+  render();
+  try { await coll.doc(id).set(R[id]); setStatus('Saved'); }
+  catch (e) { R[id] = prev; render(); setStatus(e && e.code === 'not_granted' ? 'You can view but not change these' : 'Could not save. Try again.'); }
+}
+function setStatus(t) { document.getElementById('status').textContent = t; }
+
+document.addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (chip) { filter = chip.dataset.f; document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', c === chip)); render(); return; }
+  const art = e.target.closest('.post'); if (!art) return;
+  const id = art.dataset.id;
+  const b = e.target.closest('.b');
+  if (b && canWrite) {
+    const s = b.dataset.s;
+    if (s === 'changes') { openNote = id; save(id, { status: 'changes' }); return; }
+    openNote = null;
+    save(id, { status: st(id) === s ? 'pending' : s });
+    return;
+  }
+  if (e.target.closest('[data-save]')) {
+    const v = document.getElementById('n-' + id).value.trim();
+    openNote = null; save(id, { status: 'changes', note: v });
+  }
+});
+
+render();
+(async () => {
+  const t = setTimeout(() => setStatus('Approvals can only be saved when opened on claude.ai'), 10000);
+  try { db = await window.claude?.use?.('db'); } catch (e) { db = null; }
+  if (!db) { clearTimeout(t); setStatus('Approvals can only be saved when opened on claude.ai while signed in'); return; }
+  coll = db.collection('reviews');
+  coll.onSnapshot(snap => {
+    clearTimeout(t);
+    snap.docs.forEach(d => { R[d.id] = d.data(); });
+    canWrite = true; setStatus('Your choices save automatically'); render();
+  }, err => { clearTimeout(t); setStatus('Could not load saved choices'); });
+})();
+}
+</script>
