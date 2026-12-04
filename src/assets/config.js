@@ -21,7 +21,7 @@ window.ADASTRA_CONFIG = {
     // Full profile URLs. Empty string hides the icon everywhere.
     instagram: 'https://www.instagram.com/techadastra',
     x: 'https://x.com/techadastra', // X (Twitter)
-    linkedin: 'https://www.linkedin.com/company/techadastra', // TODO: confirm page
+    linkedin: 'https://www.linkedin.com/company/adastra-tech-and-consultancy/',
   },
 
   whatsapp: {
