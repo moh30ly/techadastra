@@ -253,6 +253,10 @@ instead:
 * Paste `deploy/nginx-aapanel.conf` into Website → techadastra.com → Conf, as the comments
   in that file describe.
 
+## Social media posting
+
+An approval-based posting service for LinkedIn, X and Instagram runs alongside the site, with an admin page at `/social/`. Setup: [`social/README.md`](social/README.md).
+
 ## Logo files
 
 Ready-to-use logo files (SVG and PNG, both editions) are in [`brand/`](brand/).

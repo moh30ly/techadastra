@@ -1,7 +1,8 @@
 # Local / self-hosted stack for techadastra.com:
 #   web  nginx serving the built site, proxying /api/ → api
-#   api  contact-form API (stores enquiries in MariaDB — or Postgres, see DATABASE_URL)
-#   db   MariaDB 11.4
+#   api     contact-form API (stores enquiries in MariaDB — or Postgres, see DATABASE_URL)
+#   social  social media posting service + admin page at /social/ (see social/README.md)
+#   db      MariaDB 11.4
 #
 #   cp .env.example .env   # set passwords
 #   docker compose up -d --build
@@ -27,8 +28,11 @@ services:
       # Edit config.js (and CSS/JS/images) without rebuilding. The whole folder is mounted:
       # a single-file mount would keep serving the old file after most editors save it.
       - ./src/assets:/usr/share/nginx/html/assets:ro
+      # Instagram images made by the social service; Instagram downloads them from /social-media/.
+      - social-media:/usr/share/nginx/social-media:ro
     depends_on:
       - api
+      - social
     restart: unless-stopped
 
   api:
@@ -39,6 +43,40 @@ services:
       ADMIN_TOKEN: ${ADMIN_TOKEN:?set ADMIN_TOKEN in .env}
     extra_hosts:
       # Lets DATABASE_URL point at a database on the Docker host (e.g. aaPanel's MariaDB).
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  social:
+    build: ./social/service
+    image: techadastra-social
+    environment:
+      # Network keys and passwords come from .env on the server (never from the repository).
+      DATABASE_URL: ${SOCIAL_DATABASE_URL:-${DATABASE_URL:-mysql://adastra:${DB_PASSWORD:-adastra}@db:3306/adastra}}
+      SOCIAL_ADMIN_PASSWORD: ${SOCIAL_ADMIN_PASSWORD:-}
+      SOCIAL_SESSION_SECRET: ${SOCIAL_SESSION_SECRET:-}
+      SOCIAL_DRY_RUN: ${SOCIAL_DRY_RUN:-1}
+      PUBLIC_URL: ${PUBLIC_URL:-https://www.techadastra.com}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      X_API_KEY: ${X_API_KEY:-}
+      X_API_SECRET: ${X_API_SECRET:-}
+      X_ACCESS_TOKEN: ${X_ACCESS_TOKEN:-}
+      X_ACCESS_SECRET: ${X_ACCESS_SECRET:-}
+      X_HANDLE: ${X_HANDLE:-techadastra}
+      LINKEDIN_CLIENT_ID: ${LINKEDIN_CLIENT_ID:-}
+      LINKEDIN_CLIENT_SECRET: ${LINKEDIN_CLIENT_SECRET:-}
+      LINKEDIN_ORG_ID: ${LINKEDIN_ORG_ID:-}
+      LINKEDIN_ACCESS_TOKEN: ${LINKEDIN_ACCESS_TOKEN:-}
+      LINKEDIN_VERSION: ${LINKEDIN_VERSION:-202511}
+      IG_USER_ID: ${IG_USER_ID:-}
+      IG_ACCESS_TOKEN: ${IG_ACCESS_TOKEN:-}
+      IG_API_BASE: ${IG_API_BASE:-https://graph.instagram.com}
+      SOCIAL_DIR: /social
+      MEDIA_DIR: /media
+    volumes:
+      # settings.json, brand.md and queue/*.json — edit them and they apply within 10 minutes.
+      - ./social:/social:ro
+      - social-media:/media
+    extra_hosts:
       - "host.docker.internal:host-gateway"
     restart: unless-stopped
 
@@ -60,3 +98,4 @@ services:
 
 volumes:
   mariadb-data:
+  social-media:

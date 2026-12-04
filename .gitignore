@@ -1,3 +1,4 @@
 dist/
 .env
 api/node_modules/
+social/service/node_modules/

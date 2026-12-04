@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Adastra Social</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6fa,#0a1322);--card:light-dark(#fff,#111d31);--ink:light-dark(#0f1f3a,#e8edf6);--mut:light-dark(#4a5670,#9fb0cb);--line:light-dark(#dfe4ee,#22324d);--navy:#0b2545;--blue:light-dark(#1b4fd1,#6e93ff);--gold:#d8b65e;--ok:light-dark(#137a4a,#4fd08f);--okbg:light-dark(#e6f5ec,#123526);--chg:light-dark(#9a6200,#f0b54a);--chgbg:light-dark(#fff4dd,#3a2b0e);--no:light-dark(#b42318,#ff7b70);--nobg:light-dark(#fdecea,#3d1714)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:600 14px Inter,sans-serif;cursor:pointer}
+header{background:var(--navy);color:#fff;padding-block:22px 22px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700}
+.brand svg{width:32px;height:32px}
+.top .sp{flex:1}
+.ghost{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:8px 12px;min-height:38px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:18px 0 6px;font-weight:800}
+.dry{background:#f6c768;color:#3a2b0e;border-radius:10px;padding:10px 14px;margin-top:14px;font-weight:600;font-size:15px}
+.nets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;margin-top:16px}
+.net{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:12px 14px}
+.net b{display:flex;align-items:center;gap:8px;font-size:16px}
+.dot{width:10px;height:10px;border-radius:50%;background:#7f8ba3;flex:none}
+.dot.ok{background:#6fe0a4}.dot.warn{background:#f6c768}.dot.bad{background:#ff9a90}
+.net p{margin:4px 0 8px;font-size:14px;color:#c9d4e8;overflow-wrap:anywhere}
+.net .row{display:flex;gap:6px;flex-wrap:wrap}
+.net button,.net a.btn{background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:7px;padding:7px 11px;font-size:13px;text-decoration:none;font-weight:600}
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 94%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding-block:10px}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.wk{display:flex;align-items:center;gap:6px;font-weight:700}
+.icon{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;width:40px;height:40px}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 13px;min-height:38px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.act-main{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 14px;min-height:40px}
+.act-sec{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 14px;min-height:40px}
+.bar .sp{flex:1}
+.tally{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:14px 0 0}
+.tally b{color:var(--ink);font-variant-numeric:tabular-nums}
+.day{padding-block:18px 4px}
+.day h2{font-size:19px;margin:0 0 10px}
+.day h2 small{font-weight:500;color:var(--mut);font-size:14px;margin-left:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:14px;align-items:start}
+.post{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.post.approved{border-color:var(--ok)}.post.changes{border-color:var(--chg)}.post.rejected{opacity:.55}.post.published{border-color:var(--blue)}.post.failed{border-color:var(--no)}
+.ph{display:flex;align-items:center;gap:8px;padding:12px 14px 0;flex-wrap:wrap}
+.badge{font-size:12px;font-weight:700;border-radius:6px;padding:3px 8px;background:var(--bg);border:1px solid var(--line)}
+.badge.linkedin{color:#0a66c2}.badge.instagram{color:#d62976}
+.pill{margin-left:auto;font-size:12px;font-weight:700;border-radius:99px;padding:3px 10px;background:var(--bg);color:var(--mut)}
+.pill.approved{background:var(--okbg);color:var(--ok)}.pill.changes{background:var(--chgbg);color:var(--chg)}.pill.rejected,.pill.failed{background:var(--nobg);color:var(--no)}.pill.published{background:color-mix(in srgb,var(--blue) 15%,transparent);color:var(--blue)}.pill.missed{background:var(--nobg);color:var(--no)}
+.when{font-size:13px;color:var(--mut)}
+.body{padding:10px 14px 8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}
+.cardimg{display:block;width:100%;aspect-ratio:1;margin-top:10px;background:var(--bg)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 12px;padding:0 14px 10px;font-size:13px;color:var(--mut)}
+.meta .count{margin-left:auto;font-variant-numeric:tabular-nums}
+.err{margin:0 14px 10px;font-size:13px;background:var(--nobg);color:var(--ink);border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+.note{margin:0 14px 10px;font-size:14px;background:var(--chgbg);border-radius:8px;padding:8px 10px;white-space:pre-wrap}
+.link{margin:0 14px 10px;font-size:14px}
+.link a{color:var(--blue)}
+.acts{border-top:1px solid var(--line);padding:10px 14px 12px;margin-top:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.acts button{min-height:40px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+.acts button.on-approved{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.acts button.on-changes{background:var(--chgbg);color:var(--chg);border-color:var(--chg)}
+.acts button.on-rejected{background:var(--nobg);color:var(--no);border-color:var(--no)}
+.acts .wide{grid-column:1/-1}
+.edit{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:8px}
+.edit label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.edit textarea,.edit input,.edit select,.login input{font:15px/1.4 Inter,sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);width:100%}
+.edit textarea{min-height:140px;resize:vertical}
+.edit .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.edit .row{display:flex;gap:8px;flex-wrap:wrap}
+.login{max-width:380px;margin:12vh auto;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px}
+.login h1{font-size:26px;margin:14px 0 16px;color:var(--ink)}
+.login button{width:100%;margin-top:12px}
+.msg{font-size:14px;margin-top:10px;color:var(--no)}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;max-width:90vw}
+details.log{margin:28px 0 40px}
+details.log summary{cursor:pointer;font-weight:700}
+.logs{font:13px/1.5 ui-monospace,monospace;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.empty{color:var(--mut);padding:28px 0}
+</style>
+</head>
+<body>
+<div id="app"><p class="pad empty">Loading…</p></div>
+<script src="/social/admin.js"></script>
+</body>
+</html>

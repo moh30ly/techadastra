@@ -1,0 +1,116 @@
+# Social posting service
+
+Posts to LinkedIn (1 a day), X (3 a day) and Instagram (3 a day) for Adastra, **only after you approve each post**.
+It runs on server 1 as one more container next to the website, with an admin page at
+**https://www.techadastra.com/social/**.
+
+```
+ Claude drafts next week (Thursdays)  ─┐
+ or you add social/queue/*.json  ──────┼─▶  /social/ admin page  ─▶  you approve  ─▶  posted on time
+                                       ┘     (edit · change · reject)
+```
+
+- Nothing is posted until a post is **Approved**.
+- Times are Istanbul time, shifted by a few minutes per post so they don't look robotic.
+- Instagram posts get a branded image card, made automatically and served from `/social-media/`.
+- A post that couldn't go out within 3 hours (server off, keys missing) is marked **Missed**, not sent late.
+- If a network rejects its keys, that network is **paused** and the admin page says why. Fix the key, then press **Resume**.
+- The service starts in **test mode** (`SOCIAL_DRY_RUN=1`): approved posts are marked posted, but nothing is sent.
+
+## 1. Update the server
+
+```bash
+cd /opt/techadastra && git pull
+```
+
+Add these lines to `/opt/techadastra/.env` (use your own long password):
+
+```bash
+SOCIAL_ADMIN_PASSWORD=pick-a-long-password
+SOCIAL_DRY_RUN=1
+```
+
+```bash
+docker compose up -d --build
+```
+
+Open https://www.techadastra.com/social/ and sign in. You'll see this week's and next week's posts.
+Nothing else is needed in aaPanel: the existing proxy already sends `/social/` to the Docker site.
+
+## 2. Connect the networks
+
+Put each key in `/opt/techadastra/.env` on the server only. Never in the repository, and never in a chat.
+After editing `.env`, run `docker compose up -d` and press **Check connection** on the admin page.
+
+### X (Twitter)
+1. Sign in at https://developer.x.com with the @techadastra account and create a Project and an App.
+2. In the app's **User authentication settings**, set permissions to **Read and write**.
+3. In **Keys and tokens**, copy the **API Key and Secret**. Then generate the **Access Token and Secret**.
+   Generate them *after* setting Read and write, or they will be read-only.
+4. Add them to `.env`:
+   ```bash
+   X_API_KEY=...
+   X_API_SECRET=...
+   X_ACCESS_TOKEN=...
+   X_ACCESS_SECRET=...
+   ```
+Check the current X API pricing first: 3 posts a day is about 90 a month, which may need a paid plan.
+
+### LinkedIn (company page)
+1. At https://www.linkedin.com/developers/apps, create an app and link it to the **Adastra Tech and Consultancy** page.
+   A page admin must approve the link.
+2. Under **Products**, request **Community Management API**. LinkedIn reviews this, which can take a few days to weeks.
+3. Under **Auth**, add this redirect URL: `https://www.techadastra.com/social/oauth/linkedin/callback`
+4. Copy the Client ID and Client Secret. Then find the page's numeric ID: open the page's admin view,
+   and the address looks like `linkedin.com/company/12345678/admin/`.
+   ```bash
+   LINKEDIN_CLIENT_ID=...
+   LINKEDIN_CLIENT_SECRET=...
+   LINKEDIN_ORG_ID=12345678
+   ```
+5. Run `docker compose up -d`, then press **Connect LinkedIn** on the admin page and approve.
+   LinkedIn's access lasts 60 days. The admin page shows the days left; press **Reconnect LinkedIn** before it runs out.
+
+### Instagram
+1. The Instagram account must be a **Business** or **Creator** account (Instagram app → Settings → Account type).
+2. At https://developers.facebook.com, create an app (type **Business**) and add the **Instagram** product.
+   Choose **API setup with Instagram login**.
+3. Add the @techadastra account and generate an access token. Give it the
+   `instagram_business_basic` and `instagram_business_content_publish` permissions.
+   The same screen shows the account's numeric **Instagram user ID**.
+   ```bash
+   IG_USER_ID=...
+   IG_ACCESS_TOKEN=...
+   ```
+The token lasts 60 days, and the service renews it automatically every week.
+
+### Claude (weekly drafts, optional)
+With an Anthropic API key, Claude writes the next week's 49 drafts every **Thursday at 10:00**.
+It follows `social/brand.md`, avoids repeating recent posts, and learns from your rejections and notes.
+The **Rewrite** button on each post also uses it.
+```bash
+ANTHROPIC_API_KEY=...
+```
+Create the key at https://console.anthropic.com (API keys). A week of drafts is one request, roughly well under a US dollar.
+Without a key, you write posts yourself (Edit) or add a queue file.
+
+## 3. Go live
+When the networks show **Connected** and **Check connection** succeeds, set `SOCIAL_DRY_RUN=0` in `.env`.
+Then run `docker compose up -d`. From then on, approved posts are really published.
+
+## Changing things
+
+| What | Where |
+|---|---|
+| Times, posts per day, languages, drafting day | `social/settings.json` |
+| What the posts talk about, tone, things to never say | `social/brand.md` |
+| Posts written by hand | `social/queue/<week>.json` (same format as `2026-12-07.json`) |
+
+Commit and push changes to these files, then run `git pull` on the server. They are picked up within 10 minutes; no rebuild is needed.
+In a queue file, `"status": "approved"` approves a post straight away. Leave it out and the post waits on the admin page.
+
+## For developers
+- Code: `social/service/` (Node 22; MariaDB tables `social_posts`, `social_state`, `social_log`, created automatically).
+- Tests: `cd social/service && npm install && SOCIAL_DIR=.. npm test`.
+- It uses the same database as the contact form, or set `SOCIAL_DATABASE_URL`.
+- `X_API_BASE`, `LINKEDIN_API_BASE`, `LINKEDIN_AUTH_BASE` and `IG_API_BASE` point the connectors at test servers.
