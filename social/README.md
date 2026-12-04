@@ -57,9 +57,11 @@ After editing `.env`, run `docker compose up -d` and press **Check connection** 
 Check the current X API pricing first: 3 posts a day is about 90 a month, which may need a paid plan.
 
 ### LinkedIn (company page)
-1. At https://www.linkedin.com/developers/apps, create an app and link it to the **Adastra Tech and Consultancy** page.
-   A page admin must approve the link.
-2. Under **Products**, request **Community Management API**. LinkedIn reviews this, which can take a few days to weeks.
+1. At https://www.linkedin.com/developers/apps, create a **new app just for this** and link it to the **Adastra Tech and Consultancy** page.
+   A page admin must verify the link (app **Settings** → **Verify**).
+2. Under **Products**, request **Community Management API** and add **nothing else** to this app.
+   LinkedIn only offers it on an app with no other products. If "Share on LinkedIn" or "Sign In with LinkedIn" is already added, the button is greyed out.
+   LinkedIn reviews the request, which can take a few days to weeks.
 3. Under **Auth**, add this redirect URL: `https://www.techadastra.com/social/oauth/linkedin/callback`
 4. Copy the Client ID and Client Secret. Then find the page's numeric ID: open the page's admin view,
    and the address looks like `linkedin.com/company/12345678/admin/`.

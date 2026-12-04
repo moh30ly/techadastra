@@ -37,7 +37,7 @@ export const cfg = {
     clientSecret: env('LINKEDIN_CLIENT_SECRET'),
     orgId: env('LINKEDIN_ORG_ID'),
     accessToken: env('LINKEDIN_ACCESS_TOKEN'), // optional: a token pasted from the developer portal
-    version: env('LINKEDIN_VERSION', '202511'), // LinkedIn API version (YYYYMM); each one works for about a year
+    version: env('LINKEDIN_VERSION', '202611'), // LinkedIn API version (YYYYMM); each one works for about a year
     base: env('LINKEDIN_API_BASE', 'https://api.linkedin.com'),
     authBase: env('LINKEDIN_AUTH_BASE', 'https://www.linkedin.com'),
   },
