@@ -14,6 +14,7 @@ let drafting = null; // { monday, started } while Claude is writing a week
 import { renderCard } from './cards.mjs';
 import { addDays, mondayOf } from './time.mjs';
 import * as linkedin from './publishers/linkedin.mjs';
+import * as x from './publishers/x.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(here, '..', 'public');
@@ -91,7 +92,7 @@ async function api(req, res, url) {
       dryRun: cfg.dryRun, aiEnabled: !!cfg.anthropicKey, drafting, autoApprove: !!settings.autoApprove, today: todayInZone(), timezone: settings.timezone,
       perDay: Object.fromEntries(Object.entries(settings.platforms).map(([k, v]) => [k, v.perDay])),
       draftingDay: settings.drafting, platforms: await platformStatus(), publicUrl: cfg.publicUrl,
-      linkedinRedirect: linkedin.redirectUri(),
+      linkedinRedirect: linkedin.redirectUri(), xRedirect: x.redirectUri(),
     });
   }
 
@@ -205,6 +206,29 @@ async function oauth(req, res, url) {
     }
     setCookie(req, res, 'lis', '', 0);
     res.writeHead(302, { Location: `/social/?linkedin=${encodeURIComponent(msg)}` });
+    return res.end();
+  }
+  if (url.pathname === '/social/oauth/x/start') {
+    if (!authed(req)) return send(res, 401, 'Sign in first.', 'text/plain; charset=utf-8');
+    if (!x.canConnect()) return send(res, 400, 'Set X_CLIENT_ID and X_CLIENT_SECRET in .env first.', 'text/plain; charset=utf-8');
+    const state = crypto.randomBytes(16).toString('hex');
+    const { verifier, challenge } = x.pkce();
+    setCookie(req, res, 'xs', `${state}.${verifier}`, 600);
+    res.writeHead(302, { Location: x.authorizeUrl(state, challenge) });
+    return res.end();
+  }
+  if (url.pathname === '/social/oauth/x/callback') {
+    if (!authed(req)) return send(res, 401, 'Sign in first.', 'text/plain; charset=utf-8');
+    const state = url.searchParams.get('state'), code = url.searchParams.get('code');
+    const [expected, verifier] = (cookies(req).xs || '').split('.');
+    let msg;
+    if (url.searchParams.get('error')) msg = `X said: ${url.searchParams.get('error_description') || url.searchParams.get('error')}`;
+    else if (!state || !expected || !verifier || !safeEq(state, expected)) msg = 'The sign-in link expired. Try Connect X again.';
+    else {
+      try { await x.exchangeCode(code, verifier); await db.log('info', 'X connected'); msg = 'ok'; } catch (e) { msg = e.message; }
+    }
+    setCookie(req, res, 'xs', '', 0);
+    res.writeHead(302, { Location: `/social/?x=${encodeURIComponent(msg)}` });
     return res.end();
   }
   return send(res, 404, 'not found', 'text/plain');

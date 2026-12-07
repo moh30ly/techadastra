@@ -21,7 +21,7 @@ export async function platformStatus() {
       missing: await pub.missing(),
       paused,
       token: pub.tokenInfo ? await pub.tokenInfo() : null,
-      canConnect: p === 'linkedin' ? linkedin.canConnect() : undefined,
+      canConnect: pub.canConnect ? pub.canConnect() : undefined,
     };
   }
   return out;

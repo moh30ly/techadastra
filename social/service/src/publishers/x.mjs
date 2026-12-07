@@ -1,7 +1,71 @@
-// X (Twitter): POST /2/tweets with OAuth 1.0a user-context signing.
+// X (Twitter): POST /2/tweets as @techadastra.
+// Apps made since 1 Dec 2026 must use OAuth 2.0: X_CLIENT_ID/X_CLIENT_SECRET plus the Connect X button. The access
+// token lasts 2 hours and is renewed with the refresh token (X hands out a new refresh token every time).
+// Older apps can still use the four OAuth 1.0a keys; that path is used when X_CLIENT_ID is not set.
 import crypto from 'node:crypto';
 import { cfg } from '../config.mjs';
-import { call } from './common.mjs';
+import * as db from '../db.mjs';
+import { call, PublishError } from './common.mjs';
+
+export const SCOPES = 'tweet.read tweet.write users.read offline.access';
+export const redirectUri = () => `${cfg.publicUrl}/social/oauth/x/callback`;
+const oauth2 = () => !!cfg.x.clientId;
+export const canConnect = () => !!(cfg.x.clientId && cfg.x.clientSecret);
+const basic = () => 'Basic ' + Buffer.from(`${encodeURIComponent(cfg.x.clientId)}:${encodeURIComponent(cfg.x.clientSecret)}`).toString('base64');
+
+export function pkce() {
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  return { verifier, challenge: crypto.createHash('sha256').update(verifier).digest('base64url') };
+}
+
+export function authorizeUrl(state, challenge) {
+  const u = new URL(`${cfg.x.authBase}/i/oauth2/authorize`);
+  u.search = new URLSearchParams({ response_type: 'code', client_id: cfg.x.clientId, redirect_uri: redirectUri(), scope: SCOPES, state, code_challenge: challenge, code_challenge_method: 'S256' }).toString();
+  return u.toString();
+}
+
+async function tokenCall(params, what) {
+  const { body } = await call(`${cfg.x.base}/2/oauth2/token`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', Authorization: basic() },
+    body: new URLSearchParams({ ...params, client_id: cfg.x.clientId }),
+  }, what);
+  const t = { access_token: body.access_token, refresh_token: body.refresh_token || null, expires_at: Date.now() + (body.expires_in || 7200) * 1000 };
+  await db.setState('x_token', t);
+  return t;
+}
+
+export async function exchangeCode(code, verifier) {
+  const t = await tokenCall({ grant_type: 'authorization_code', code, redirect_uri: redirectUri(), code_verifier: verifier }, 'X sign-in');
+  await db.q("DELETE FROM social_state WHERE k = 'paused_x'"); // a fresh connection ends a pause
+  return t;
+}
+
+// One refresh at a time: each refresh token works once, so two at once would lock us out.
+let refreshing = null;
+export async function token() {
+  const t = await db.getState('x_token');
+  if (!t?.access_token) return null;
+  if (Date.now() < t.expires_at - 5 * 60e3) return t.access_token;
+  if (!t.refresh_token) throw new PublishError('X access ran out; press Connect X again', 'auth');
+  refreshing ||= tokenCall({ grant_type: 'refresh_token', refresh_token: t.refresh_token }, 'X token refresh')
+    .catch((e) => { throw e.kind === 'bad' ? new PublishError(`${e.message} (press Connect X again)`, 'auth') : e; })
+    .finally(() => { refreshing = null; });
+  return (await refreshing).access_token;
+}
+
+export async function tokenInfo() {
+  if (!oauth2()) return null;
+  const t = await db.getState('x_token');
+  return t?.access_token ? { source: 'connected', expiresAt: null, refreshable: !!t.refresh_token } : null;
+}
+
+async function authHeader(method, url) {
+  if (!oauth2()) return oauthHeader(method, url);
+  const tok = await token();
+  if (!tok) throw new PublishError('X is not connected (press Connect X)', 'auth');
+  return `Bearer ${tok}`;
+}
 
 const enc = (s) => encodeURIComponent(s).replace(/[!'()*]/g, (c) => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 
@@ -23,14 +87,20 @@ export function oauthHeader(method, url, c = cfg.x, extra = {}) {
   return 'OAuth ' + Object.entries(oauth).map(([k, v]) => `${enc(k)}="${enc(v)}"`).join(', ');
 }
 
-export const configured = () => !!(cfg.x.apiKey && cfg.x.apiSecret && cfg.x.accessToken && cfg.x.accessSecret);
-export const missing = () => Object.entries({ X_API_KEY: cfg.x.apiKey, X_API_SECRET: cfg.x.apiSecret, X_ACCESS_TOKEN: cfg.x.accessToken, X_ACCESS_SECRET: cfg.x.accessSecret }).filter(([, v]) => !v).map(([k]) => k);
+export const configured = async () => oauth2()
+  ? !!(cfg.x.clientSecret && (await db.getState('x_token'))?.access_token)
+  : !!(cfg.x.apiKey && cfg.x.apiSecret && cfg.x.accessToken && cfg.x.accessSecret);
+export const missing = async () => {
+  if (oauth2()) return [!cfg.x.clientSecret && 'X_CLIENT_SECRET', !(await db.getState('x_token'))?.access_token && 'an X connection (Connect X button)'].filter(Boolean);
+  const m = Object.entries({ X_API_KEY: cfg.x.apiKey, X_API_SECRET: cfg.x.apiSecret, X_ACCESS_TOKEN: cfg.x.accessToken, X_ACCESS_SECRET: cfg.x.accessSecret }).filter(([, v]) => !v).map(([k]) => k);
+  return m.length === 4 ? ['X_CLIENT_ID', 'X_CLIENT_SECRET', 'an X connection (Connect X button)'] : m;
+};
 
 export async function publish(post) {
   const url = `${cfg.x.base}/2/tweets`;
   const { body } = await call(url, {
     method: 'POST',
-    headers: { Authorization: oauthHeader('POST', url), 'Content-Type': 'application/json' },
+    headers: { Authorization: await authHeader('POST', url), 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: post.text }),
   }, 'X');
   const id = body?.data?.id;
@@ -40,6 +110,6 @@ export async function publish(post) {
 /** Read-only check that the keys work. */
 export async function check() {
   const url = `${cfg.x.base}/2/users/me`;
-  const { body } = await call(url, { headers: { Authorization: oauthHeader('GET', url) } }, 'X');
+  const { body } = await call(url, { headers: { Authorization: await authHeader('GET', url) } }, 'X');
   return `signed in as @${body?.data?.username}`;
 }

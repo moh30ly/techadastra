@@ -62,7 +62,7 @@
     const buttons = [
       n.configured ? `<button data-check="${key}">Check connection</button>` : '',
       n.paused ? `<button data-resume="${key}">Resume</button>` : '',
-      key === 'linkedin' && n.canConnect ? `<a class="btn" href="/social/oauth/linkedin/start">${n.configured ? 'Reconnect' : 'Connect'} LinkedIn</a>` : '',
+      (key === 'linkedin' || key === 'x') && n.canConnect ? `<a class="btn" href="/social/oauth/${key}/start">${n.configured ? 'Reconnect' : 'Connect'} ${esc(n.name)}</a>` : '',
     ].join('');
     return `<div class="net"><b><span class="dot ${cls}"></span>${esc(n.name)}</b><p>${esc(text)}</p>${buttons ? `<div class="row">${buttons}</div>` : ''}</div>`;
   }
@@ -209,7 +209,9 @@
     try {
       S = await api('/state');
       const qs = new URLSearchParams(location.search);
-      if (qs.get('linkedin')) { toast(qs.get('linkedin') === 'ok' ? 'LinkedIn connected' : `LinkedIn: ${qs.get('linkedin')}`); history.replaceState(null, '', '/social/'); }
+      for (const [k, name] of [['linkedin', 'LinkedIn'], ['x', 'X']]) {
+        if (qs.get(k)) { toast(qs.get(k) === 'ok' ? `${name} connected` : `${name}: ${qs.get(k)}`); history.replaceState(null, '', '/social/'); }
+      }
       monday = mondayOf(S.today);
       await load();
       if (!posts.length) { monday = addDays(monday, 7); await load(); } // nothing this week: show next week's plan

@@ -25,12 +25,17 @@ export const cfg = {
   anthropicKey: env('ANTHROPIC_API_KEY'),
 
   x: {
+    // OAuth 2.0 (apps made since Dec 2026): Client ID and Secret, then the Connect X button.
+    clientId: env('X_CLIENT_ID'),
+    clientSecret: env('X_CLIENT_SECRET'),
+    // OAuth 1.0a (older apps only): used when X_CLIENT_ID is not set.
     apiKey: env('X_API_KEY'),
     apiSecret: env('X_API_SECRET'),
     accessToken: env('X_ACCESS_TOKEN'),
     accessSecret: env('X_ACCESS_SECRET'),
     handle: env('X_HANDLE', 'techadastra'),
     base: env('X_API_BASE', 'https://api.x.com'),
+    authBase: env('X_AUTH_BASE', 'https://x.com'),
   },
   linkedin: {
     clientId: env('LINKEDIN_CLIENT_ID'),

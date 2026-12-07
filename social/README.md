@@ -44,18 +44,25 @@ Put each key in `/opt/techadastra/.env` on the server only. Never in the reposit
 After editing `.env`, run `docker compose up -d` and press **Check connection** on the admin page.
 
 ### X (Twitter)
-1. Sign in at https://developer.x.com with the @techadastra account and create a Project and an App.
-2. In the app's **User authentication settings**, set permissions to **Read and write**.
-3. In **Keys and tokens**, copy the **API Key and Secret**. Then generate the **Access Token and Secret**.
-   Generate them *after* setting Read and write, or they will be read-only.
-4. Add them to `.env`:
+X apps made on or after 1 December 2026 can only post with **OAuth 2.0**, so the service connects with a button, like LinkedIn.
+1. Sign in at https://developer.x.com with the @techadastra account and open your app.
+2. In the app's **User authentication settings**:
+   - App permissions: **Read and write**
+   - Type of app: **Web App, Automated App or Bot**
+   - Callback URI / Redirect URL: `https://www.techadastra.com/social/oauth/x/callback`
+   - Website URL: `https://www.techadastra.com`
+3. In **Keys and tokens**, under **OAuth 2.0 keys**, copy the **Client ID** and **Client Secret** into `.env`:
    ```bash
-   X_API_KEY=...
-   X_API_SECRET=...
-   X_ACCESS_TOKEN=...
-   X_ACCESS_SECRET=...
+   X_CLIENT_ID=...
+   X_CLIENT_SECRET=...
    ```
-X is set to 1 post a day (about 30 a month) to stay within the free plan. To post more, raise `perDay` and add times for `x` in `settings.json`.
+4. Run `docker compose up -d`, open `/social/`, press **Connect X** and allow access as @techadastra.
+   The service renews the 2-hour access token by itself. If X ever says the connection is gone, press **Connect X** again.
+
+Older apps (made before December 2026) can instead use the OAuth 1.0a keys `X_API_KEY`, `X_API_SECRET`,
+`X_ACCESS_TOKEN` and `X_ACCESS_SECRET`; those are only used when `X_CLIENT_ID` is empty.
+
+X is set to 1 post a day. Check the plan your app is on in the X developer portal; to post more, raise `perDay` and add times for `x` in `settings.json`.
 
 ### LinkedIn (company page)
 1. At https://www.linkedin.com/developers/apps, create a **new app just for this** and link it to the **Adastra Tech and Consultancy** page.
