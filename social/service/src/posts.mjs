@@ -86,6 +86,15 @@ export async function importQueue() {
       }
     }
   }
+  // A post taken out of its file is removed too, as long as it has not gone out yet. This runs before the
+  // auto-approve catch-up below, so posts dropped from a file are never approved by it.
+  if (readAll) {
+    const stale = await db.q("SELECT id FROM social_posts WHERE source = 'file' AND status IN ('draft','changes','approved','missed')");
+    for (const r of stale) {
+      if (!seen.has(r.id)) { await db.q("DELETE FROM social_posts WHERE id = ? AND status IN ('draft','changes','approved','missed')", [r.id]); removed++; }
+    }
+  }
+
   // When autoApprove is first switched on, approve the upcoming posts that were already waiting (once).
   if (settings.autoApprove && !(await db.getState('auto_approve_backlog_done'))) {
     const r = await db.q("UPDATE social_posts SET status = 'approved' WHERE status = 'draft' AND scheduled_at > ?", [new Date()]);
@@ -95,13 +104,6 @@ export async function importQueue() {
     await db.q("DELETE FROM social_state WHERE k = 'auto_approve_backlog_done'"); // so switching it on again catches up again
   }
 
-  // A post taken out of its file is removed too, as long as it is still waiting for review.
-  if (readAll) {
-    const stale = await db.q("SELECT id FROM social_posts WHERE source = 'file' AND status IN ('draft','changes')");
-    for (const r of stale) {
-      if (!seen.has(r.id)) { await db.q("DELETE FROM social_posts WHERE id = ? AND status IN ('draft','changes')", [r.id]); removed++; }
-    }
-  }
   if (added || updated || removed) await db.log('info', `queue import: ${added} added, ${updated} updated, ${removed} removed`);
   return { added, updated, removed };
 }
