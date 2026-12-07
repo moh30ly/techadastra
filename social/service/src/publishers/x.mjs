@@ -55,9 +55,9 @@ export async function token() {
 }
 
 export async function tokenInfo() {
-  if (!oauth2()) return null;
+  if (!oauth2()) return { source: 'OAuth 1.0a keys from .env', expiresAt: null, refreshable: false };
   const t = await db.getState('x_token');
-  return t?.access_token ? { source: 'connected', expiresAt: null, refreshable: !!t.refresh_token } : null;
+  return t?.access_token ? { source: 'OAuth 2.0 (Connect X)', expiresAt: null, refreshable: !!t.refresh_token } : null;
 }
 
 async function authHeader(method, url) {
@@ -96,20 +96,33 @@ export const missing = async () => {
   return m.length === 4 ? ['X_CLIENT_ID', 'X_CLIENT_SECRET', 'an X connection (Connect X button)'] : m;
 };
 
+// Which sign-in method is in use, shown on the admin page so a wrong setup is easy to spot.
+export const mode = () => (oauth2() ? 'OAuth 2.0' : 'OAuth 1.0a keys');
+
+// OAuth 2.0: if X rejects a token that should still be valid, renew it once and try again.
+async function xcall(method, url, opts = {}) {
+  const label = `X (${mode()})`;
+  const go = async () => call(url, { method, ...opts, headers: { ...(opts.headers || {}), Authorization: await authHeader(method, url) } }, label);
+  try { return await go(); } catch (e) {
+    if (!oauth2() || e.kind !== 'auth' || !String(e.message).includes('HTTP 401')) throw e;
+    const t = await db.getState('x_token');
+    if (!t?.refresh_token) throw e;
+    await db.setState('x_token', { ...t, expires_at: 0 });
+    return go();
+  }
+}
+
 export async function publish(post) {
-  const url = `${cfg.x.base}/2/tweets`;
-  const { body } = await call(url, {
-    method: 'POST',
-    headers: { Authorization: await authHeader('POST', url), 'Content-Type': 'application/json' },
+  const { body } = await xcall('POST', `${cfg.x.base}/2/tweets`, {
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text: post.text }),
-  }, 'X');
+  });
   const id = body?.data?.id;
   return { id, url: id ? `https://x.com/${cfg.x.handle}/status/${id}` : null };
 }
 
-/** Read-only check that the keys work. */
+/** Read-only check that the connection works. */
 export async function check() {
-  const url = `${cfg.x.base}/2/users/me`;
-  const { body } = await call(url, { headers: { Authorization: await authHeader('GET', url) } }, 'X');
-  return `signed in as @${body?.data?.username}`;
+  const { body } = await xcall('GET', `${cfg.x.base}/2/users/me`);
+  return `signed in as @${body?.data?.username} (${mode()})`;
 }

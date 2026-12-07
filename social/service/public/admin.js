@@ -52,7 +52,7 @@
     if (n.paused) { cls = 'bad'; text = `Paused after an error: ${n.paused.reason}`; }
     else if (n.configured) {
       cls = 'ok';
-      text = 'Connected.';
+      text = key === 'x' && n.token?.source ? `Connected with ${n.token.source}.` : 'Connected.';
       if (n.token?.expiresAt) {
         const days = Math.round((n.token.expiresAt - Date.now()) / 864e5);
         text += ` Access expires in ${days} day${days === 1 ? '' : 's'}${n.token.refreshable ? ' (renews automatically)' : ''}.`;
