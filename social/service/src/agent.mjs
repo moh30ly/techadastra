@@ -3,7 +3,9 @@
 // Platforms use it when settings.json has "mode": "desktop" for them.
 import { loadSettings, PLATFORMS, PLATFORM_NAMES, cfg } from './config.mjs';
 import * as db from './db.mjs';
-import { saveCard } from './cards.mjs';
+import { saveCard, renderCard } from './cards.mjs';
+import crypto from 'node:crypto';
+import { validate, scheduledAt, CARD_STYLES } from './posts.mjs';
 import { utcToZoned } from './time.mjs';
 
 export const isDesktop = (p, settings = loadSettings()) => settings.platforms[p]?.mode === 'desktop';
@@ -76,4 +78,50 @@ export async function result(id, r = {}) {
   }
   await db.log('error', `desktop helper, ${name}: ${error}`, id);
   return true;
+}
+
+// ── used by the Adastra Social Publisher app (social/publisher-app) ─────────
+const sentAlready = (p) => ['published', 'publishing'].includes(p.status) && p.remote_url !== 'dry-run';
+const cleanCard = (c) => (c && typeof c === 'object' ? { title: String(c.title || '').slice(0, 90), sub: String(c.sub || '').slice(0, 120), style: CARD_STYLES.includes(c.style) ? c.style : 'navy' } : null);
+
+export async function list({ from, to } = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '')) throw Object.assign(new Error('from/to required'), { code: 400 });
+  const settings = loadSettings();
+  return { posts: await db.listPosts({ from, to }), timezone: settings.timezone, perDay: Object.fromEntries(Object.entries(settings.platforms).map(([k, v]) => [k, v.perDay])), today: utcToZoned(new Date(), settings.timezone).day };
+}
+
+export async function create(b = {}) {
+  const post = { id: `app-${Date.now().toString(36)}-${crypto.randomBytes(2).toString('hex')}`, platform: b.platform, lang: String(b.lang || 'en').slice(0, 8), day: b.day, time: b.time, text: String(b.text || ''), card: b.platform === 'instagram' ? cleanCard(b.card) : null };
+  const errs = validate(post);
+  if (errs.length) throw Object.assign(new Error(errs.join('; ')), { code: 400 });
+  await db.insertPost({ ...post, scheduled_at: b.now ? new Date() : scheduledAt(post), status: 'approved', source: 'app' });
+  await db.log('info', `added from the publisher app${b.now ? ' (post now)' : ''}`, post.id);
+  return { post: await db.getPost(post.id) };
+}
+
+export async function update(id, b = {}) {
+  const p = await db.getPost(id);
+  if (!p) throw Object.assign(new Error('not found'), { code: 404 });
+  if (sentAlready(p)) throw Object.assign(new Error('This post has already gone out.'), { code: 409 });
+  const upd = {};
+  if (b.text !== undefined || b.day !== undefined || b.time !== undefined || b.card !== undefined) {
+    const card = typeof p.card === 'string' ? JSON.parse(p.card) : p.card;
+    const next = { ...p, text: b.text ?? p.text, day: b.day ?? p.day, time: b.time ?? p.time, card: b.card !== undefined ? cleanCard(b.card) : card };
+    const errs = validate(next);
+    if (errs.length) throw Object.assign(new Error(errs.join('; ')), { code: 400 });
+    Object.assign(upd, { text: next.text, day: next.day, time: next.time, card: next.card, scheduled_at: scheduledAt(next) });
+  }
+  if (b.status) {
+    if (!['approved', 'rejected'].includes(b.status)) throw Object.assign(new Error('bad status'), { code: 400 });
+    Object.assign(upd, { status: b.status, attempts: 0, retry_at: null, last_error: null });
+  }
+  if (b.now) Object.assign(upd, { status: 'approved', scheduled_at: new Date(), attempts: 0, retry_at: null, last_error: null });
+  if (b.posted) Object.assign(upd, { status: 'published', published_at: new Date(), remote_id: 'manual', last_error: null });
+  await db.updatePost(id, upd);
+  return { post: await db.getPost(id) };
+}
+
+export async function preview(card) {
+  const jpg = await renderCard(cleanCard(card) || { title: ' ', sub: '', style: 'navy' });
+  return { dataUrl: `data:image/jpeg;base64,${jpg.toString('base64')}` };
 }

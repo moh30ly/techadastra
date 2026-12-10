@@ -252,7 +252,17 @@ async function agentApi(req, res, url) {
   }
   if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
   const b = await readBody(req);
-  if (url.pathname === '/social/agent/poll') return send(res, 200, await agent.poll(b));
+  try {
+    if (url.pathname === '/social/agent/poll') return send(res, 200, await agent.poll(b));
+    if (url.pathname === '/social/agent/posts/list') return send(res, 200, await agent.list(b));
+    if (url.pathname === '/social/agent/posts/create') return send(res, 200, await agent.create(b));
+    if (url.pathname === '/social/agent/card-preview') return send(res, 200, await agent.preview(b.card));
+    const up = url.pathname.match(/^\/social\/agent\/posts\/([\w-]+)\/update$/);
+    if (up) return send(res, 200, await agent.update(up[1], b));
+  } catch (e) {
+    if (e.code) return send(res, e.code, { error: e.message });
+    throw e;
+  }
   let mm;
   if ((mm = url.pathname.match(/^\/social\/agent\/posts\/([\w-]+)\/claim$/))) return send(res, 200, { ok: await agent.claim(mm[1]) });
   if ((mm = url.pathname.match(/^\/social\/agent\/posts\/([\w-]+)\/result$/))) return send(res, 200, { ok: await agent.result(mm[1], b) });

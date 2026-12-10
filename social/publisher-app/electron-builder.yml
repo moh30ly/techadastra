@@ -1,0 +1,27 @@
+appId: com.techadastra.socialpublisher
+productName: Adastra Social Publisher
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+asarUnpack:
+  - node_modules/playwright-core/**
+win:
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch:
+        - x64
+    - target: portable
+      arch:
+        - x64
+portable:
+  artifactName: AdastraSocialPublisher-Portable-${version}.exe
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: Adastra Social Publisher
+  artifactName: AdastraSocialPublisher-Setup-${version}.exe
