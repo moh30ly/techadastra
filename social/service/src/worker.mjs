@@ -8,6 +8,9 @@ import * as instagram from './publishers/instagram.mjs';
 import { saveCard } from './cards.mjs';
 
 export const publishers = { x, linkedin, instagram };
+// "mode": "manual" in settings.json: the service never posts there; you post each one with the button on the admin page.
+export const isManual = (platform) => loadSettings().platforms[platform]?.mode === 'manual';
+const manualPlatforms = () => PLATFORMS.filter(isManual);
 const MAX_ATTEMPTS = 3;
 
 export async function platformStatus() {
@@ -15,6 +18,7 @@ export async function platformStatus() {
   for (const p of PLATFORMS) {
     const pub = publishers[p];
     const paused = await db.getState(`paused_${p}`);
+    const manual = isManual(p);
     out[p] = {
       name: PLATFORM_NAMES[p],
       configured: await pub.configured(),
@@ -22,6 +26,8 @@ export async function platformStatus() {
       paused,
       token: pub.tokenInfo ? await pub.tokenInfo() : null,
       canConnect: pub.canConnect ? pub.canConnect() : undefined,
+      manual,
+      ready: manual ? Number((await db.q("SELECT COUNT(*) n FROM social_posts WHERE platform = ? AND status IN ('approved','missed') AND scheduled_at <= ? AND scheduled_at > ?", [p, new Date(), new Date(Date.now() - 48 * 3600e3)]))[0].n) : 0,
     };
   }
   return out;
@@ -82,7 +88,10 @@ export async function tick(now = new Date()) {
     const settings = loadSettings();
     // Posts that were due long ago (e.g. the server was off) are not sent late in a burst.
     const missedBefore = new Date(now.getTime() - (settings.missedAfterMinutes || 180) * 60000);
-    const late = await db.q("SELECT id FROM social_posts WHERE status = 'approved' AND scheduled_at < ? AND (retry_at IS NULL OR retry_at < ?)", [missedBefore, missedBefore]);
+    const manual = manualPlatforms();
+    const notManual = manual.length ? ` AND platform NOT IN (${manual.map(() => '?').join(',')})` : '';
+    // Manual posts stay "approved" (ready for you) instead of being marked missed or sent.
+    const late = await db.q(`SELECT id FROM social_posts WHERE status = 'approved' AND scheduled_at < ? AND (retry_at IS NULL OR retry_at < ?)${notManual}`, [missedBefore, missedBefore, ...manual]);
     for (const r of late) {
       await db.updatePost(r.id, { status: 'missed', last_error: 'was not sent in time (server off, network paused or keys missing)' });
       await db.log('warn', 'marked missed: too late to send', r.id);
@@ -90,7 +99,7 @@ export async function tick(now = new Date()) {
     // A crash mid-publish leaves "publishing" behind; give those back after 15 minutes.
     await db.q("UPDATE social_posts SET status = 'approved' WHERE status = 'publishing' AND updated_at < ?", [new Date(now.getTime() - 15 * 60000)]);
 
-    const due = await db.q("SELECT * FROM social_posts WHERE status = 'approved' AND scheduled_at <= ? AND (retry_at IS NULL OR retry_at <= ?) ORDER BY scheduled_at LIMIT 10", [now, now]);
+    const due = await db.q(`SELECT * FROM social_posts WHERE status = 'approved' AND scheduled_at <= ? AND (retry_at IS NULL OR retry_at <= ?)${notManual} ORDER BY scheduled_at LIMIT 10`, [now, now, ...manual]);
     for (const row of due) {
       const post = { ...row, card: typeof row.card === 'string' ? JSON.parse(row.card) : row.card };
       if (await db.getState(`paused_${post.platform}`)) continue;

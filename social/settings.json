@@ -20,7 +20,8 @@
       ],
       "weekend": [
         "14:00"
-      ]
+      ],
+      "mode": "manual"
     },
     "instagram": {
       "perDay": 3,

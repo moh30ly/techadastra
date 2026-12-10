@@ -67,6 +67,10 @@ h1{font-size:clamp(28px,4vw,40px);line-height:1.08;letter-spacing:-.02em;margin:
 .acts button.on-changes{background:var(--chgbg);color:var(--chg);border-color:var(--chg)}
 .acts button.on-rejected{background:var(--nobg);color:var(--no);border-color:var(--no)}
 .acts .wide{grid-column:1/-1}
+.acts.manual{grid-template-columns:1fr 1fr;border-top:0;padding-bottom:0}
+.btn-post{display:flex;align-items:center;justify-content:center;min-height:40px;border-radius:8px;background:var(--ink);color:var(--card);font-weight:700;text-decoration:none}
+.post.ready{border-color:var(--chg);box-shadow:0 0 0 2px var(--chg)}
+.pill.ready{background:var(--chgbg);color:var(--chg)}
 .edit{border-top:1px solid var(--line);padding:12px 14px;display:grid;gap:8px}
 .edit label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 .edit textarea,.edit input,.edit select,.login input{font:15px/1.4 Inter,sans-serif;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg);color:var(--ink);width:100%}

@@ -122,6 +122,12 @@ async function api(req, res, url) {
       if (b.status === 'approved') Object.assign(upd, { attempts: 0, retry_at: null, last_error: null });
     }
     if (b.note !== undefined) upd.note = b.note ? String(b.note).slice(0, 2000) : null;
+    if (b.posted) {
+      // You posted it yourself (Post on X button). Keep the link only if it is a real post address.
+      const link = typeof b.url === 'string' && /^https:\/\/(x|twitter)\.com\/\w{1,15}\/status\/\d+/.test(b.url.trim()) ? b.url.trim().split('?')[0] : null;
+      Object.assign(upd, { status: 'published', published_at: new Date(), remote_url: link, remote_id: link ? link.split('/').pop() : 'manual', last_error: null, retry_at: null });
+      await db.log('info', 'marked as posted by hand', p.id);
+    }
     if (b.retry) {
       // Send a failed/missed post again: next minute if its time has passed, otherwise at its time.
       const at = scheduledAt(p) < new Date() ? new Date(Date.now() + 60000) : scheduledAt(p);

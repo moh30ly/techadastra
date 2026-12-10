@@ -62,6 +62,11 @@ X apps made on or after 1 December 2026 can only post with **OAuth 2.0**, so the
 Older apps (made before December 2026) can instead use the OAuth 1.0a keys `X_API_KEY`, `X_API_SECRET`,
 `X_ACCESS_TOKEN` and `X_ACCESS_SECRET`; those are only used when `X_CLIENT_ID` is empty.
 
+**Posting to X by hand (free):** `"mode": "manual"` under `x` in `settings.json` (on now) means the service never
+posts to X itself, so no API credit is used. When a post's time comes, the page marks it **Ready to post**. Press
+**Post on X**: X opens with the text filled in. Post it, then press **Mark as posted** (pasting the post's link is optional).
+Remove `"mode": "manual"` to go back to automatic posting through the API.
+
 X is set to 1 post a day. Check the plan your app is on in the X developer portal; to post more, raise `perDay` and add times for `x` in `settings.json`.
 
 ### LinkedIn (company page)

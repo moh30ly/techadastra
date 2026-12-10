@@ -49,7 +49,10 @@
 
   function netCard(key, n) {
     let cls = 'bad', text;
-    if (n.paused) { cls = 'bad'; text = `Paused after an error: ${n.paused.reason}`; }
+    if (n.manual) {
+      cls = n.ready ? 'warn' : 'ok';
+      text = n.ready ? `Manual posting: ${n.ready} post${n.ready === 1 ? '' : 's'} ready. Press "Post on ${n.name}" on ${n.ready === 1 ? 'it' : 'them'}, then "Mark as posted".` : `Manual posting: you post each one yourself with the "Post on ${n.name}" button. Nothing ready right now.`;
+    } else if (n.paused) { cls = 'bad'; text = `Paused after an error: ${n.paused.reason}`; }
     else if (n.configured) {
       cls = 'ok';
       text = key === 'x' && n.token?.source ? `Connected with ${n.token.source}.` : 'Connected.';
@@ -60,9 +63,9 @@
       }
     } else text = `Not set up yet. Missing: ${n.missing.join(', ')}.`;
     const buttons = [
-      n.configured ? `<button data-check="${key}">Check connection</button>` : '',
-      n.paused ? `<button data-resume="${key}">Resume</button>` : '',
-      (key === 'linkedin' || key === 'x') && n.canConnect ? `<a class="btn" href="/social/oauth/${key}/start">${n.configured ? 'Reconnect' : 'Connect'} ${esc(n.name)}</a>` : '',
+      n.configured && !n.manual ? `<button data-check="${key}">Check connection</button>` : '',
+      n.paused && !n.manual ? `<button data-resume="${key}">Resume</button>` : '',
+      (key === 'linkedin' || key === 'x') && n.canConnect && !n.manual ? `<a class="btn" href="/social/oauth/${key}/start">${n.configured ? 'Reconnect' : 'Connect'} ${esc(n.name)}</a>` : '',
     ].join('');
     return `<div class="net"><b><span class="dot ${cls}"></span>${esc(n.name)}</b><p>${esc(text)}</p>${buttons ? `<div class="row">${buttons}</div>` : ''}</div>`;
   }
@@ -72,11 +75,17 @@
     const n = p.platform === 'x' ? xLen(p.text) : [...p.text].length;
     const lim = { x: 280, linkedin: 3000, instagram: 2200 }[p.platform];
     const btn = (s, label) => `<button data-status="${s}" class="${p.status === s ? 'on-' + s : ''}">${label}</button>`;
+    const manual = S.platforms[p.platform]?.manual;
+    const ready = manual && !done && ['approved', 'missed'].includes(p.status) && new Date(p.scheduled_at) <= new Date() && Date.now() - new Date(p.scheduled_at) < 48 * 3600e3; // last two days
     let acts = '';
+    if (manual && !done && p.status !== 'rejected') {
+      const intent = `https://x.com/intent/post?text=${encodeURIComponent(p.text)}`;
+      acts += `<div class="acts manual"><a class="btn-post" href="${esc(intent)}" target="_blank" rel="noopener">Post on ${NAME[p.platform]}</a><button data-posted>Mark as posted</button></div>`;
+    }
     if (!done) {
-      acts = `<div class="acts">${btn('approved', 'Approve')}${btn('changes', 'Change')}${btn('rejected', 'Reject')}
+      acts += `<div class="acts">${btn('approved', 'Approve')}${btn('changes', 'Change')}${btn('rejected', 'Reject')}
         <button data-edit>Edit</button>${S.aiEnabled ? '<button data-rewrite>Rewrite</button>' : '<span></span>'}
-        ${['failed', 'missed'].includes(p.status) || p.remote_url === 'dry-run' ? '<button data-retry>Send again</button>' : '<span></span>'}</div>`;
+        ${!manual && (['failed', 'missed'].includes(p.status) || p.remote_url === 'dry-run') ? '<button data-retry>Send again</button>' : '<span></span>'}</div>`;
     }
     let editor = '';
     if (editing === p.id) {
@@ -93,14 +102,14 @@
         <div class="row"><button class="act-main" type="submit">Rewrite</button><button class="act-sec" type="button" data-cancel>Cancel</button></div></form>`;
     }
     const cardV = p.card ? encodeURIComponent(JSON.stringify(p.card)).length + '-' + p.updated_at : '';
-    return `<article class="post ${esc(p.status)}" data-id="${esc(p.id)}">
-      <div class="ph"><span class="badge ${p.platform}">${NAME[p.platform]}</span><span class="when">${localTime(p.scheduled_at)} · ${LANG[p.lang] || esc(p.lang)}</span><span class="pill ${esc(p.status)}">${STATUS[p.status] || esc(p.status)}</span></div>
+    return `<article class="post ${esc(p.status)}${ready ? ' ready' : ''}" data-id="${esc(p.id)}">
+      <div class="ph"><span class="badge ${p.platform}">${NAME[p.platform]}</span><span class="when">${localTime(p.scheduled_at)} · ${LANG[p.lang] || esc(p.lang)}</span><span class="pill ${ready ? 'ready' : esc(p.status)}">${ready ? 'Ready to post' : STATUS[p.status] || esc(p.status)}</span></div>
       ${p.card ? `<img class="cardimg" alt="Instagram image: ${esc(p.card.title)}" loading="lazy" src="/social/api/posts/${encodeURIComponent(p.id)}/card.jpg?v=${esc(cardV)}">` : ''}
       <div class="body">${esc(p.text)}</div>
       <div class="meta"><span>${p.source === 'claude' ? 'Written by Claude' : 'From queue file'}</span><span class="count">${n}/${lim}</span></div>
       ${p.note ? `<div class="note">Note: ${esc(p.note)}</div>` : ''}
       ${p.last_error && p.status !== 'published' ? `<div class="err">${esc(p.last_error)}</div>` : ''}
-      ${p.status === 'published' ? `<div class="link">${p.remote_url === 'dry-run' ? 'Dry run: not really posted' : p.remote_url ? `<a href="${esc(p.remote_url)}" target="_blank" rel="noopener">View the post</a>` : 'Posted'}</div>` : ''}
+      ${p.status === 'published' ? `<div class="link">${p.remote_url === 'dry-run' ? 'Dry run: not really posted' : p.remote_url ? `<a href="${esc(p.remote_url)}" target="_blank" rel="noopener">View the post</a>` : manual ? 'Posted by hand' : 'Posted'}</div>` : ''}
       ${acts}${editor}</article>`;
   }
 
@@ -176,6 +185,11 @@
     if (t.hasAttribute('data-edit')) { editing = editing === id ? null : id; rewriting = null; return render(); }
     if (t.hasAttribute('data-rewrite')) { rewriting = rewriting === id ? null : id; editing = null; return render(); }
     if (t.hasAttribute('data-cancel')) { editing = rewriting = null; return render(); }
+    if (t.hasAttribute('data-posted')) {
+      const url = prompt('Posted? Paste the link to your post to keep it here (optional), then press OK.', '');
+      if (url === null) return;
+      return act(() => api(`/posts/${id}`, { body: { posted: true, url } }), 'Marked as posted');
+    }
     if (t.hasAttribute('data-retry')) return act(() => api(`/posts/${id}`, { body: { retry: true } }), 'It will be sent in the next few minutes');
   });
 
