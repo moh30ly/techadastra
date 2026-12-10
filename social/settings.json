@@ -11,7 +11,8 @@
       ],
       "weekend": [
         "11:00"
-      ]
+      ],
+      "mode": "desktop"
     },
     "x": {
       "perDay": 1,
@@ -21,7 +22,7 @@
       "weekend": [
         "14:00"
       ],
-      "mode": "manual"
+      "mode": "desktop"
     },
     "instagram": {
       "perDay": 3,
@@ -34,7 +35,8 @@
         "11:00",
         "15:00",
         "20:00"
-      ]
+      ],
+      "mode": "desktop"
     }
   },
   "languages": "About two thirds English and one third Turkish. One LinkedIn post a week in German.",
@@ -43,5 +45,6 @@
     "time": "10:00",
     "model": "claude-opus-5-5",
     "effort": "medium"
-  }
+  },
+  "desktopWindowHours": 12
 }

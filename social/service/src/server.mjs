@@ -15,6 +15,7 @@ import { renderCard } from './cards.mjs';
 import { addDays, mondayOf } from './time.mjs';
 import * as linkedin from './publishers/linkedin.mjs';
 import * as x from './publishers/x.mjs';
+import * as agent from './agent.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(here, '..', 'public');
@@ -123,9 +124,9 @@ async function api(req, res, url) {
     }
     if (b.note !== undefined) upd.note = b.note ? String(b.note).slice(0, 2000) : null;
     if (b.posted) {
-      // You posted it yourself (Post on X button). Keep the link only if it is a real post address.
-      const link = typeof b.url === 'string' && /^https:\/\/(x|twitter)\.com\/\w{1,15}\/status\/\d+/.test(b.url.trim()) ? b.url.trim().split('?')[0] : null;
-      Object.assign(upd, { status: 'published', published_at: new Date(), remote_url: link, remote_id: link ? link.split('/').pop() : 'manual', last_error: null, retry_at: null });
+      // You posted it yourself. Keep the link only if it points at one of the three sites.
+      const link = typeof b.url === 'string' && /^https:\/\/(www\.)?(x\.com|twitter\.com|linkedin\.com|instagram\.com)\/\S+$/.test(b.url.trim()) ? b.url.trim().split('?')[0].slice(0, 500) : null;
+      Object.assign(upd, { status: 'published', published_at: new Date(), remote_url: link, remote_id: 'manual', last_error: null, retry_at: null });
       await db.log('info', 'marked as posted by hand', p.id);
     }
     if (b.retry) {
@@ -240,12 +241,31 @@ async function oauth(req, res, url) {
   return send(res, 404, 'not found', 'text/plain');
 }
 
+// ── desktop helper API (Authorization: Bearer SOCIAL_AGENT_TOKEN) ─────────
+async function agentApi(req, res, url) {
+  const tok = (req.headers.authorization || '').replace(/^Bearer /, '');
+  if (!cfg.agentToken || cfg.agentToken.length < 24) return send(res, 404, { error: 'Set SOCIAL_AGENT_TOKEN (24+ characters) in .env to use the desktop helper.' });
+  if (!tok || !safeEq(tok, cfg.agentToken)) {
+    if (tooMany(ipOf(req))) return send(res, 429, { error: 'too many attempts' });
+    attempts.get(ipOf(req)).push(Date.now());
+    return send(res, 401, { error: 'wrong token' });
+  }
+  if (req.method !== 'POST') return send(res, 405, { error: 'POST only' });
+  const b = await readBody(req);
+  if (url.pathname === '/social/agent/poll') return send(res, 200, await agent.poll(b));
+  let mm;
+  if ((mm = url.pathname.match(/^\/social\/agent\/posts\/([\w-]+)\/claim$/))) return send(res, 200, { ok: await agent.claim(mm[1]) });
+  if ((mm = url.pathname.match(/^\/social\/agent\/posts\/([\w-]+)\/result$/))) return send(res, 200, { ok: await agent.result(mm[1], b) });
+  return send(res, 404, { error: 'not found' });
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   try {
     if (url.pathname === '/social/health') return send(res, 200, { ok: true });
     if (url.pathname.startsWith('/social/api/')) return await api(req, res, url);
     if (url.pathname.startsWith('/social/oauth/')) return await oauth(req, res, url);
+    if (url.pathname.startsWith('/social/agent/')) return await agentApi(req, res, url);
     if (url.pathname === '/social' ) { res.writeHead(301, { Location: '/social/' }); return res.end(); }
     if (url.pathname === '/social/' || url.pathname === '/social/index.html') {
       res.writeHead(200, {

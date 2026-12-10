@@ -1,0 +1,10 @@
+{
+  "name": "adastra-desktop-poster",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Posts Adastra's approved social posts through a normal Edge window on your PC.",
+  "scripts": { "start": "node poster.mjs run", "login": "node poster.mjs login", "test": "node poster.mjs test" },
+  "engines": { "node": ">=20" },
+  "dependencies": { "playwright-core": "1.63.0" }
+}

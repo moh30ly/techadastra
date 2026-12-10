@@ -1,0 +1,6 @@
+{
+  "server": "https://www.techadastra.com",
+  "token": "paste SOCIAL_AGENT_TOKEN from the server's .env here",
+  "browser": "msedge",
+  "linkedinPageAdminUrl": "https://www.linkedin.com/company/adastra-tech-and-consultancy/admin/page-posts/published/"
+}

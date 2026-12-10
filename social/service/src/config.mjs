@@ -23,6 +23,8 @@ export const cfg = {
   // Nothing is really posted until this is set to 0.
   dryRun: env('SOCIAL_DRY_RUN', '1') !== '0',
   anthropicKey: env('ANTHROPIC_API_KEY'),
+  // Shared secret for the desktop helper on your PC (social/desktop). Long and random.
+  agentToken: env('SOCIAL_AGENT_TOKEN'),
 
   x: {
     // OAuth 2.0 (apps made since Dec 2026): Client ID and Secret, then the Connect X button.

@@ -6,11 +6,13 @@ import * as x from './publishers/x.mjs';
 import * as linkedin from './publishers/linkedin.mjs';
 import * as instagram from './publishers/instagram.mjs';
 import { saveCard } from './cards.mjs';
+import { isDesktop, windowHours } from './agent.mjs';
 
 export const publishers = { x, linkedin, instagram };
 // "mode": "manual" in settings.json: the service never posts there; you post each one with the button on the admin page.
 export const isManual = (platform) => loadSettings().platforms[platform]?.mode === 'manual';
-const manualPlatforms = () => PLATFORMS.filter(isManual);
+// Platforms the service itself never posts to: by hand ("manual") or through the desktop helper ("desktop").
+const manualPlatforms = () => PLATFORMS.filter((p) => isManual(p) || isDesktop(p));
 const MAX_ATTEMPTS = 3;
 
 export async function platformStatus() {
@@ -19,6 +21,7 @@ export async function platformStatus() {
     const pub = publishers[p];
     const paused = await db.getState(`paused_${p}`);
     const manual = isManual(p);
+    const desktop = isDesktop(p);
     out[p] = {
       name: PLATFORM_NAMES[p],
       configured: await pub.configured(),
@@ -27,6 +30,8 @@ export async function platformStatus() {
       token: pub.tokenInfo ? await pub.tokenInfo() : null,
       canConnect: pub.canConnect ? pub.canConnect() : undefined,
       manual,
+      desktop,
+      agent: desktop ? await db.getState('agent_seen') : undefined,
       ready: manual ? Number((await db.q("SELECT COUNT(*) n FROM social_posts WHERE platform = ? AND status IN ('approved','missed') AND scheduled_at <= ? AND scheduled_at > ?", [p, new Date(), new Date(Date.now() - 48 * 3600e3)]))[0].n) : 0,
     };
   }
@@ -96,8 +101,15 @@ export async function tick(now = new Date()) {
       await db.updatePost(r.id, { status: 'missed', last_error: 'was not sent in time (server off, network paused or keys missing)' });
       await db.log('warn', 'marked missed: too late to send', r.id);
     }
-    // A crash mid-publish leaves "publishing" behind; give those back after 15 minutes.
-    await db.q("UPDATE social_posts SET status = 'approved' WHERE status = 'publishing' AND updated_at < ?", [new Date(now.getTime() - 15 * 60000)]);
+    // Desktop-helper posts nobody got to within the day's window (PC off all day) become missed.
+    const desk = PLATFORMS.filter((p) => isDesktop(p, settings));
+    if (desk.length) {
+      const cutoff = new Date(now.getTime() - windowHours(settings) * 3600e3);
+      const stale = await db.q(`SELECT id FROM social_posts WHERE status = 'approved' AND scheduled_at < ? AND platform IN (${desk.map(() => '?').join(',')})`, [cutoff, ...desk]);
+      for (const r of stale) await db.updatePost(r.id, { status: 'missed', last_error: 'the desktop helper did not post it in time (PC off or not logged in)' });
+    }
+    // A crash mid-publish leaves "publishing" behind; give those back after 15 minutes (desktop ones are handled in agent.mjs).
+    await db.q(`UPDATE social_posts SET status = 'approved' WHERE status = 'publishing' AND updated_at < ?${notManual}`, [new Date(now.getTime() - 15 * 60000), ...manual]);
 
     const due = await db.q(`SELECT * FROM social_posts WHERE status = 'approved' AND scheduled_at <= ? AND (retry_at IS NULL OR retry_at <= ?)${notManual} ORDER BY scheduled_at LIMIT 10`, [now, now, ...manual]);
     for (const row of due) {
