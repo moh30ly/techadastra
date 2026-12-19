@@ -5,6 +5,8 @@ COPY build.mjs ./
 COPY src ./src
 RUN node build.mjs
 
-FROM nginx:1.27-alpine
+FROM nginx:stable-alpine
+# take Alpine security fixes the nginx image has not been rebuilt with yet
+RUN apk upgrade --no-cache
 COPY deploy/docker/nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /site/dist /usr/share/nginx/html
