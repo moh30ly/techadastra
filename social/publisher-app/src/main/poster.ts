@@ -168,18 +168,33 @@ async function postInstagram(o: PosterOptions, page: Page, post: DuePost, dry: b
     await input.waitFor({ state: 'attached', timeout: 15000 })
     await input.setInputFiles(img)
     await pause(2500, 4000)
-    for (let i = 0; i < 2; i++) {
-      const next = await first([page.getByRole('button', { name: /^next$/i })])
-      if (!next) { await shot(o, page, `ig-no-next-${i}`); throw new Error('Instagram: could not find Next.') }
+    // Crop → Edit → (sometimes more) → caption. Press Next until the caption box shows up.
+    const captionLocators = () => [
+      page.locator('[aria-label^="Write a caption"][contenteditable="true"]'), page.locator('[aria-placeholder^="Write a caption"]'),
+      page.locator('textarea[aria-label^="Write a caption"]'), page.locator('[role="dialog"] [contenteditable="true"][role="textbox"]'),
+      page.locator('[role="dialog"] [contenteditable="true"]'), page.locator('[role="dialog"] textarea'),
+    ]
+    let caption: Locator | null = null
+    for (let i = 0; i < 4 && !caption; i++) {
+      caption = await first(captionLocators(), 1500)
+      if (caption) break
+      const next = await first([page.getByRole('button', { name: /^next$/i }), page.locator('[role="dialog"]').getByText(/^next$/i)], 8000)
+      if (!next) break
       await next.click()
-      await pause(1500, 2500)
+      await pause(2000, 3000)
     }
-    const caption = await first([page.locator('div[aria-label^="Write a caption"][contenteditable="true"]'), page.locator('textarea[aria-label^="Write a caption"]')])
-    if (!caption) { await shot(o, page, 'ig-no-caption'); throw new Error('Instagram: could not find the caption box.') }
+    caption ||= await first(captionLocators(), 6000)
+    if (!caption) {
+      await shot(o, page, 'ig-no-caption')
+      const seen = await page.locator('[role="dialog"] [aria-label]:visible, [role="dialog"] [role="button"]:visible, [role="dialog"] h1:visible, [role="dialog"] h2:visible').evaluateAll((els) =>
+        [...new Set(els.map((e) => (e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 40))].slice(0, 25))
+        .catch(() => [] as string[])
+      throw new Error(`Instagram: could not find the caption box. Seen in the post window: ${seen.join(' | ') || 'nothing'}`)
+    }
     await caption.click()
     await page.keyboard.insertText(post.text)
     await pause()
-    const share = await first([page.getByRole('button', { name: /^share$/i })])
+    const share = await first([page.getByRole('button', { name: /^share$/i }), page.locator('[role="dialog"]').getByText(/^share$/i)])
     if (!share) { await shot(o, page, 'ig-no-share'); throw new Error('Instagram: could not find Share.') }
     await shot(o, page, 'ig-ready')
     if (dry) return null
