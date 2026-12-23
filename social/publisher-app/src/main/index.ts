@@ -13,12 +13,16 @@ const PLATFORMS: Platform[] = ['x', 'linkedin', 'instagram']
 type Settings = { server: string; linkedinPageAdminUrl: string; browser: 'msedge' | 'chrome'; autoPost: boolean; startWithWindows: boolean }
 const DEFAULTS: Settings = {
   server: 'https://www.techadastra.com',
-  linkedinPageAdminUrl: 'https://www.linkedin.com/company/adastra-tech-and-consultancy/admin/page-posts/published/',
+  linkedinPageAdminUrl: 'https://www.linkedin.com/company/147060744/admin/dashboard/',
   browser: 'msedge', autoPost: true, startWithWindows: false,
 }
 const file = (n: string) => join(app.getPath('userData'), n)
 function loadSettings(): Settings {
-  try { return { ...DEFAULTS, ...JSON.parse(readFileSync(file('settings.json'), 'utf8')) } } catch { return { ...DEFAULTS } }
+  try {
+    const s = { ...DEFAULTS, ...JSON.parse(readFileSync(file('settings.json'), 'utf8')) }
+    if (/linkedin\.com\/company\/adastra-tech-and-consultancy/i.test(s.linkedinPageAdminUrl)) s.linkedinPageAdminUrl = DEFAULTS.linkedinPageAdminUrl
+    return s
+  } catch { return { ...DEFAULTS } }
 }
 function saveSettings(s: Settings) { writeFileSync(file('settings.json'), JSON.stringify(s, null, 2)) }
 function saveToken(t: string) {

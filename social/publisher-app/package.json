@@ -1,6 +1,6 @@
 {
   "name": "adastra-social-publisher",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Desktop app for Adastra's social posts: write, schedule and publish to X, LinkedIn and Instagram.",
   "main": "./out/main/index.js",
   "author": "Adastra Technology & Consulting",

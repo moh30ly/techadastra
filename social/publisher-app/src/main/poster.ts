@@ -82,6 +82,11 @@ async function postLinkedIn(o: PosterOptions, page: Page, post: DuePost, dry: bo
   await page.goto(linkedinAdminUrl(o.linkedinPageAdminUrl), { waitUntil: 'domcontentloaded' })
   await pause(4000, 6000)
   checkWall(page, 'linkedin')
+  const bodyText = await page.locator('body').innerText().catch(() => '')
+  if (/linkedin page isn.t available|page you.re searching for no longer exists/i.test(bodyText)) {
+    await shot(o, page, 'li-unavailable')
+    throw new Error("LinkedIn: that address doesn't open the admin view. In Settings, paste the address of your page's admin dashboard (the one with the page's number, like https://www.linkedin.com/company/147060744/admin/dashboard/).")
+  }
   if (!/\/admin(\/|$)/i.test(new URL(page.url()).pathname)) {
     await shot(o, page, 'li-not-admin')
     throw new Error('LinkedIn: the logged-in profile is not an admin of the company page (LinkedIn did not open the admin view). Log in with a page admin profile.')
@@ -140,12 +145,25 @@ async function postInstagram(o: PosterOptions, page: Page, post: DuePost, dry: b
     if (await page.locator('input[name="username"]').isVisible().catch(() => false)) throw new NeedsLogin('Instagram is not logged in.')
     const notNow = page.getByRole('button', { name: /^not now$/i })
     if (await notNow.first().isVisible().catch(() => false)) { await notNow.first().click(); await pause() }
-    const create = await first([page.locator('svg[aria-label="New post"]'), page.getByRole('link', { name: /^(create|new post)$/i })])
-    if (!create) { await shot(o, page, 'ig-no-create'); throw new Error('Instagram: could not find the Create button.') }
+    // Newer layout: "Create new → Post" in the sidebar (icons only on a narrow window); older: "Create" / "New post".
+    const create = await first([
+      page.getByRole('link', { name: /^post$/i }), page.locator('svg[aria-label="Post"]'),
+      page.locator('svg[aria-label="New post"]'), page.getByRole('link', { name: /^(create|new post)$/i }),
+    ])
+    if (!create) {
+      await shot(o, page, 'ig-no-create')
+      const seen = await page.locator('a:visible, [role="button"]:visible, svg[aria-label]:visible').evaluateAll((els) =>
+        [...new Set(els.map((e) => (e.getAttribute('aria-label') || e.textContent || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 30))].slice(0, 25))
+        .catch(() => [] as string[])
+      throw new Error(`Instagram: could not find the Post button. Seen: ${seen.join(' | ') || 'nothing'}`)
+    }
     await create.click()
-    await pause()
-    const sub = page.locator('svg[aria-label="Post"]').first()
-    if (await sub.isVisible().catch(() => false)) { await sub.click(); await pause() }
+    await pause(1500, 2500)
+    if (!(await page.locator('input[type="file"]').count())) {
+      // The old "Create" opens a small menu: Post / AI / Live.
+      const sub = await first([page.getByRole('link', { name: /^post$/i }), page.getByRole('menuitem', { name: /^post$/i }), page.getByText(/^post$/i)], 4000)
+      if (sub) { await sub.click(); await pause() }
+    }
     const input = page.locator('input[type="file"]').first()
     await input.waitFor({ state: 'attached', timeout: 15000 })
     await input.setInputFiles(img)
