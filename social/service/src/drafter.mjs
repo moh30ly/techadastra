@@ -32,7 +32,7 @@ Return one entry for every slot id you are given, using that exact id.`;
 
 function client() {
   if (!cfg.anthropicKey) throw new Error('ANTHROPIC_API_KEY is not set, so drafts cannot be written automatically');
-  return new Anthropic({ apiKey: cfg.anthropicKey });
+  return new Anthropic({ apiKey: cfg.anthropicKey, timeout: 8 * 60 * 1000, maxRetries: 1 }); // fail visibly instead of hanging
 }
 
 async function ask(prompt, settings) {
