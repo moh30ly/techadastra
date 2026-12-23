@@ -5,7 +5,7 @@ It runs on server 1 as one more container next to the website, with an admin pag
 **https://www.techadastra.com/social/**.
 
 ```
- Claude drafts next week (Thursdays)  ─┐
+ Claude fills the next 7 days (daily) ─┐
  or you add social/queue/*.json  ──────┼─▶  /social/ admin page  ─▶  you approve  ─▶  posted on time
                                        ┘     (edit · change · reject)
 ```
@@ -102,8 +102,8 @@ X is set to 1 post a day. Check the plan your app is on in the X developer porta
    ```
 The token lasts 60 days, and the service renews it automatically every week.
 
-### Claude (weekly drafts, optional)
-With an Anthropic API key, Claude writes the next week's 49 drafts every **Thursday at 10:00**.
+### Claude (daily drafts, optional)
+With an Anthropic API key, Claude checks once a day and writes a post for every empty slot in the next 7 days (`drafting.daysAhead` in settings.json). Right now that is one LinkedIn and one Instagram post a day, plus one X post that waits on the admin page for you to post by hand.
 It follows `social/brand.md`, avoids repeating recent posts, and learns from your rejections and notes.
 The **Rewrite** button on each post also uses it.
 ```bash

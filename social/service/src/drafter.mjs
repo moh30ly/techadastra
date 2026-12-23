@@ -2,7 +2,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { cfg, loadSettings, loadBrand, PLATFORM_NAMES } from './config.mjs';
 import * as db from './db.mjs';
-import { addDays, mondayOf, weekdayOf, utcToZoned } from './time.mjs';
+import { addDays, weekdayOf, utcToZoned } from './time.mjs';
 import { validate, scheduledAt, LIMITS, CARD_STYLES } from './posts.mjs';
 
 const POST_SCHEMA = {
@@ -51,11 +51,11 @@ async function ask(prompt, settings) {
   return JSON.parse(text).posts;
 }
 
-/** The posting slots for the week starting `monday`, from settings.json. */
-export function slotsFor(monday, settings = loadSettings()) {
+/** The posting slots for `days` days starting `start`, from settings.json. */
+export function slotsFor(start, settings = loadSettings(), days = 7) {
   const slots = [];
-  for (let i = 0; i < 7; i++) {
-    const day = addDays(monday, i);
+  for (let i = 0; i < days; i++) {
+    const day = addDays(start, i);
     const weekend = [0, 6].includes(weekdayOf(day));
     for (const [platform, s] of Object.entries(settings.platforms)) {
       for (const time of (weekend ? s.weekend : s.weekday) || []) {
@@ -83,12 +83,17 @@ const toPost = (slot, d) => ({
 });
 
 /** Drafts every empty slot of the week starting `monday`. Returns how many drafts were added. */
-export async function draftWeek(monday) {
+export const draftWeek = (monday) => draftDays(monday, 7);
+
+/** Drafts every empty, still-upcoming slot in the `days` days starting `start`. Returns how many drafts were added. */
+export async function draftDays(start, days = 7) {
   const settings = loadSettings();
-  const all = slotsFor(monday, settings);
-  const taken = new Set((await db.q('SELECT platform, day, time FROM social_posts WHERE day BETWEEN ? AND ?', [monday, addDays(monday, 6)])).map((r) => `${r.platform} ${r.day} ${r.time}`));
+  const soon = Date.now() + 20 * 60 * 1000;
+  const all = slotsFor(start, settings, days).filter((s) => new Date(scheduledAt({ ...s, id: s.id }, { ...settings, jitterMinutes: 0 })).getTime() > soon);
+  const taken = new Set((await db.q('SELECT platform, day, time FROM social_posts WHERE day BETWEEN ? AND ?', [start, addDays(start, days - 1)])).map((r) => `${r.platform} ${r.day} ${r.time}`));
   const slots = all.filter((s) => !taken.has(`${s.platform} ${s.day} ${s.time}`));
   if (!slots.length) return 0;
+  const monday = start;
   const ctx = await context();
   const brief = loadBrand();
   const prompt = `<brief>\n${brief}\n</brief>
@@ -99,7 +104,7 @@ export async function draftWeek(monday) {
 
 <owner_feedback>\nLearn from these: avoid what was rejected, apply the notes.\n${ctx.feedback}\n</owner_feedback>
 
-Write one post for each of these slots (week of ${monday}; times are ${settings.timezone}). Instagram slots also need card_title, card_sub and card_style; leave those as empty strings for LinkedIn and X.
+Write one post for each of these slots (from ${monday}; times are ${settings.timezone}). Instagram slots also need card_title, card_sub and card_style; leave those as empty strings for LinkedIn and X.
 ${slots.map((s) => `${s.id}: ${PLATFORM_NAMES[s.platform]}, ${s.day} (${['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][weekdayOf(s.day)]}) ${s.time}`).join('\n')}`;
 
   let drafts = await ask(prompt, settings);
@@ -123,7 +128,7 @@ ${slots.map((s) => `${s.id}: ${PLATFORM_NAMES[s.platform]}, ${s.day} (${['Sunday
     await db.insertPost({ ...post, scheduled_at: scheduledAt(post, settings), status: settings.autoApprove ? 'approved' : 'draft', source: 'claude' });
     added++;
   }
-  await db.log('info', `drafted ${added} posts for the week of ${monday}`);
+  await db.log('info', `drafted ${added} posts from ${monday}`);
   return added;
 }
 
@@ -146,17 +151,12 @@ Return exactly one entry with id ${post.id}.${post.platform === 'instagram' ? ' 
   await db.log('info', 'rewritten by Claude', post.id);
 }
 
-/** Called every few minutes: on the drafting day/time, drafts the following week once. */
+/** Called every few minutes: once a day, fills every empty slot in the next `daysAhead` days (default 7). */
 export async function maybeDraft(now = new Date()) {
   if (!cfg.anthropicKey) return;
   const settings = loadSettings();
-  const d = settings.drafting || {};
   const z = utcToZoned(now, settings.timezone);
-  const want = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'].indexOf((d.day || 'thursday').toLowerCase());
-  if (z.weekday !== want || z.time < (d.time || '10:00')) return;
-  const nextMonday = addDays(mondayOf(z.day), 7);
-  const doneFor = await db.getState('drafted_week');
-  if (doneFor === nextMonday) return;
-  await db.setState('drafted_week', nextMonday); // set first so a failure doesn't retry every few minutes
-  try { await draftWeek(nextMonday); } catch (e) { await db.log('error', `weekly drafting failed: ${e.message}`); }
+  if ((await db.getState('drafted_day')) === z.day) return;
+  await db.setState('drafted_day', z.day); // set first so a failure doesn't retry every few minutes
+  try { await draftDays(z.day, settings.drafting?.daysAhead || 7); } catch (e) { await db.log('error', `daily drafting failed: ${e.message}`); }
 }
