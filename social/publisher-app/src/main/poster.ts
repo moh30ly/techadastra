@@ -24,6 +24,7 @@ export async function openBrowser(o: PosterOptions): Promise<BrowserContext> {
   const ctx = await chromium.launchPersistentContext(o.profileDir, {
     ...(exe ? { executablePath: exe } : { channel: o.browser }),
     headless: process.env.ADASTRA_HEADLESS === '1', viewport: null, args: ['--start-maximized'],
+    chromiumSandbox: true, // keep Edge's normal sandbox (no --no-sandbox warning bar)
   })
   if (process.env.ADASTRA_TEST_ROUTES) await (await import(/* @vite-ignore */ process.env.ADASTRA_TEST_ROUTES)).default(ctx)
   return ctx
@@ -125,8 +126,20 @@ async function postLinkedIn(o: PosterOptions, page: Page, post: DuePost, dry: bo
   if (dry) return null
   await pause()
   await postBtn.click()
-  const done = await first([page.getByText(/post successful|your post (was|has been) (posted|shared)|view post/i)], 30000)
-  if (!done && (await postBtn.isVisible().catch(() => false))) { await shot(o, page, 'li-after'); throw new Unsure('LinkedIn: the Post button is still there after pressing it.') }
+  // Wait until LinkedIn has really sent it: the editor closes and the "Post successful" notice shows.
+  // Leaving earlier makes LinkedIn ask to save the post as a draft.
+  const box = editor
+  const draftAsk = page.getByText(/save (this post )?as (a )?draft|discard (this )?post/i).first()
+  const end = Date.now() + 90000
+  while (Date.now() < end) {
+    if (await draftAsk.isVisible().catch(() => false)) { await shot(o, page, 'li-draft-ask'); throw new Unsure('LinkedIn asked to save the post as a draft, so it may not have been sent. Check the page.') }
+    const open = (await box.isVisible().catch(() => false)) || (await postBtn.isVisible().catch(() => false))
+    if (!open) break
+    await sleep(1000)
+  }
+  if ((await box.isVisible().catch(() => false)) || (await postBtn.isVisible().catch(() => false))) { await shot(o, page, 'li-after'); throw new Unsure('LinkedIn: the post editor is still open 90 seconds after pressing Post.') }
+  await first([page.getByText(/post successful|your post (was|has been) (posted|shared)|view post/i)], 20000)
+  await pause(8000, 12000) // let LinkedIn finish before the tab closes
   const view = page.locator('a[href*="/feed/update/"]').first()
   const href = (await view.isVisible().catch(() => false)) ? await view.getAttribute('href') : null
   return href ? new URL(href, 'https://www.linkedin.com').toString() : null
@@ -212,7 +225,8 @@ const FLOWS = { x: postX, linkedin: postLinkedIn, instagram: postInstagram }
 
 /** Posts one post in a new tab of ctx. dry = go through everything but don't press the final button. */
 export async function postOne(o: PosterOptions, ctx: BrowserContext, post: DuePost, dry = false): Promise<Result> {
-  const page = await ctx.newPage()
+  // Use the empty tab the browser opens with, so there is no stray about:blank tab.
+  const page = ctx.pages().find((p) => p.url() === 'about:blank') || (await ctx.newPage())
   try {
     const url = await FLOWS[post.platform](o, page, post, dry)
     return { ok: true, url }
@@ -222,7 +236,8 @@ export async function postOne(o: PosterOptions, ctx: BrowserContext, post: DuePo
     return { ok: false, kind: e instanceof Unsure ? 'unsure' : 'failed', error: String(e?.message || e).split('\n')[0] }
   } finally {
     await pause(2000, 3000)
-    await page.close().catch(() => {})
+    if (ctx.pages().length > 1) await page.close().catch(() => {})
+    else await page.goto('about:blank').catch(() => {})
   }
 }
 
