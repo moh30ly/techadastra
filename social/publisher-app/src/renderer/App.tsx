@@ -340,7 +340,7 @@ function SettingsView({ engine, onLogout }: { engine: EngineState; onLogout: () 
       <label>LinkedIn company page admin address
         <input defaultValue={s.linkedinPageAdminUrl} onBlur={(e) => e.target.value !== s.linkedinPageAdminUrl && save({ linkedinPageAdminUrl: e.target.value.trim() })} />
       </label>
-      <p className="muted sm">Open your company page as an admin in the browser and copy the address (the one with the page's number works best).</p>
+      <p className="muted sm">Paste your company page address (e.g. https://www.linkedin.com/company/adastra-tech-and-consultancy). The app opens its admin view by itself; the profile you logged in with must be an admin of the page.</p>
       <label>Website<input value={s.server} disabled /></label>
       {msg && <div className="okmsg">{msg}</div>}
       <p className="muted sm">Closing the window keeps the app running in the tray so posts still go out. To quit, right-click the tray icon → Quit. Version {engine.version}.</p>

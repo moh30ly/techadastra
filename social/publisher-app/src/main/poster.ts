@@ -69,16 +69,40 @@ async function postX(o: PosterOptions, page: Page, post: DuePost, dry: boolean) 
   return null
 }
 
+/** Any company page address → its admin dashboard, where page admins can post as the page. */
+export function linkedinAdminUrl(input: string) {
+  const m = String(input || '').match(/linkedin\.com\/company\/([^/?#]+)/i)
+  if (!m) return input
+  return /\/admin(\/|$)/i.test(input) ? input : `https://www.linkedin.com/company/${m[1]}/admin/dashboard/`
+}
+
+const START = /start a post|create a post|write a post|^create post$/i
+
 async function postLinkedIn(o: PosterOptions, page: Page, post: DuePost, dry: boolean) {
-  await page.goto(o.linkedinPageAdminUrl, { waitUntil: 'domcontentloaded' })
-  await pause(3000, 5000)
+  await page.goto(linkedinAdminUrl(o.linkedinPageAdminUrl), { waitUntil: 'domcontentloaded' })
+  await pause(4000, 6000)
   checkWall(page, 'linkedin')
-  let start = await first([page.getByRole('button', { name: /start a post/i })], 8000)
-  if (!start) {
-    const create = await first([page.getByRole('button', { name: /^create$/i })], 5000)
-    if (create) { await create.click(); await pause(); start = await first([page.getByText(/start a post/i)], 5000) }
+  if (!/\/admin(\/|$)/i.test(new URL(page.url()).pathname)) {
+    await shot(o, page, 'li-not-admin')
+    throw new Error('LinkedIn: the logged-in profile is not an admin of the company page (LinkedIn did not open the admin view). Log in with a page admin profile.')
   }
-  if (!start) { await shot(o, page, 'li-no-start'); throw new Error('LinkedIn: could not find "Start a post". Check the company page admin address in Settings.') }
+  const startLocators = () => [
+    page.getByRole('button', { name: START }), page.getByRole('link', { name: START }),
+    page.getByRole('menuitem', { name: START }), page.getByText(START),
+  ]
+  let start = await first(startLocators(), 10000)
+  if (!start) {
+    // Newer admin layout: a "Create" button that opens a menu with "Start a post".
+    const create = await first([page.getByRole('button', { name: /^\s*create\s*$/i }), page.locator('button:has-text("Create")')], 5000)
+    if (create) { await create.click(); await pause(); start = await first(startLocators(), 6000) }
+  }
+  if (!start) {
+    await shot(o, page, 'li-no-start')
+    const seen = await page.locator('button:visible, a[role="button"]:visible').evaluateAll((els) =>
+      [...new Set(els.map((e) => (e.textContent || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim()).filter((t) => t && t.length < 40))].slice(0, 25))
+      .catch(() => [] as string[])
+    throw new Error(`LinkedIn: could not find "Start a post" on ${new URL(page.url()).pathname}. Buttons on the page: ${seen.join(' | ') || 'none'}`)
+  }
   await start.click()
   await pause(1500, 2500)
   const editor = await first([page.locator('div.ql-editor[contenteditable="true"]'), page.locator('div[role="textbox"][contenteditable="true"]')])
@@ -162,7 +186,7 @@ export async function postOne(o: PosterOptions, ctx: BrowserContext, post: DuePo
   } catch (e: any) {
     await shot(o, page, `${post.platform}-error`)
     if (e instanceof NeedsLogin) return { ok: false, kind: 'login', error: e.message }
-    return { ok: false, kind: e instanceof Unsure ? 'unsure' : 'failed', error: String(e?.message || e) }
+    return { ok: false, kind: e instanceof Unsure ? 'unsure' : 'failed', error: String(e?.message || e).split('\n')[0] }
   } finally {
     await pause(2000, 3000)
     await page.close().catch(() => {})
